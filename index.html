@@ -1354,6 +1354,468 @@
 
         /* 打字中/可翻页两种强度 */
         .pigX-overlay[data-pigx-state="typing"] .pigX-next { opacity: 0.4; }
+
+        /* ============================================================
+         ★ 秋游地图模块（桥头生态园）
+         ============================================================ */
+        #autumnFabBtn {
+            position: fixed;
+            right: 18px;
+            bottom: 96px;
+            z-index: 9998;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: rgba(46, 125, 66, 0.82);
+            backdrop-filter: blur(14px) saturate(160%);
+            -webkit-backdrop-filter: blur(14px) saturate(160%);
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            user-select: none;
+        }
+        #autumnFabBtn:hover  { transform: scale(1.1); }
+        #autumnFabBtn:active { transform: scale(0.92); }
+
+        #autumnMapPage {
+            position: fixed;
+            inset: 0;
+            z-index: 96000;
+            background: rgba(8, 18, 30, 0.97);
+            display: none;
+            flex-direction: column;
+        }
+        #autumnMapPage.show { display: flex; }
+
+        .qy-header {
+            height: 48px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: rgba(0, 0, 0, 0.35);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .qy-header button {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.28);
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qy-header button:active { transform: translateY(-50%) scale(0.9); }
+
+        .qy-stage {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+            cursor: grab;
+        }
+        .qy-stage.grabbing { cursor: grabbing; }
+        .qy-world {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 900px;
+            height: 600px;
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+        .qy-map-svg {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 900px;
+            height: 600px;
+            pointer-events: none;
+        }
+
+        /* 景点标记 */
+        .qy-spot {
+            position: absolute;
+            width: 66px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1);
+            z-index: 5;
+        }
+        .qy-spot:hover { transform: translate(-50%, -50%) scale(1.12); }
+        .qy-spot:active { transform: translate(-50%, -50%) scale(0.94); }
+        .qy-spot .qy-spot-ic {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 196, 74, 0.95);
+            border: 2.5px solid #fff;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            line-height: 1;
+        }
+        .qy-spot .qy-spot-tx {
+            font-size: 11px;
+            font-weight: 600;
+            color: #fff;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+            white-space: nowrap;
+            background: rgba(0,0,0,0.35);
+            padding: 1px 6px;
+            border-radius: 8px;
+        }
+        .qy-spot.visited .qy-spot-ic {
+            background: rgba(120, 220, 140, 0.97);
+            box-shadow: 0 0 0 4px rgba(120,220,140,0.28), 0 4px 14px rgba(0,0,0,0.45);
+        }
+
+        /* 记忆体 */
+        .qy-mem {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            background: rgba(20, 30, 50, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(255,255,255,0.3);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            cursor: pointer;
+            z-index: 8;
+            transform: translate(-50%, -50%);
+            transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .qy-mem:hover { transform: translate(-50%, -50%) scale(1.1); }
+        .qy-mem:active { transform: translate(-50%, -50%) scale(0.9); }
+        .qy-mem img {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+            display: block;
+        }
+        .qy-mem small {
+            font-size: 8px;
+            color: rgba(255,255,255,0.85);
+            letter-spacing: 0.5px;
+        }
+        .qy-mem.on {
+            border-color: rgba(120,255,160,0.9);
+            box-shadow: 0 0 0 4px rgba(120,255,160,0.25), 0 6px 20px rgba(0,0,0,0.5);
+        }
+        @keyframes qyMemTap {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50%      { transform: translate(-50%, -50%) scale(0.82); }
+        }
+        .qy-mem.tap { animation: qyMemTap 0.3s ease; }
+
+        /* 缩放按钮 */
+        .qy-zoom {
+            position: absolute;
+            right: 14px;
+            bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 20;
+        }
+        .qy-zoom button {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.25);
+            background: rgba(20, 30, 50, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qy-zoom button:active { transform: scale(0.9); }
+
+        /* 底部景点面板 */
+        #qySheet {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            max-height: 52%;
+            overflow-y: auto;
+            background: rgba(14, 26, 42, 0.96);
+            backdrop-filter: blur(28px) saturate(160%);
+            -webkit-backdrop-filter: blur(28px) saturate(160%);
+            border-top: 1px solid rgba(255,255,255,0.16);
+            border-radius: 20px 20px 0 0;
+            padding: 10px 18px 20px;
+            transform: translateY(102%);
+            transition: transform 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+            z-index: 30;
+            -webkit-overflow-scrolling: touch;
+        }
+        #qySheet.show { transform: translateY(0); }
+        .qy-sheet-bar {
+            width: 38px;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.28);
+            margin: 0 auto 12px;
+        }
+        .qy-sheet-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .qy-sheet-head b {
+            font-size: 17px;
+            font-weight: 700;
+            flex: 1;
+        }
+        .qy-sheet-head .qy-no {
+            font-size: 11px;
+            color: rgba(255,255,255,0.45);
+            font-weight: 600;
+        }
+        .qy-sheet-head button {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;;
+            border: 1px solid rgba(255,255,255,0.22);
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .qy-photo {
+            width: 100%;
+            max-height: 220px;
+            object-fit: cover;
+            border-radius: 12px;
+            display: block;
+            margin-bottom: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .qy-photo-ph {
+            width: 100%;
+            height: 130px;
+            border-radius: 12px;
+            border: 1px dashed rgba(255,255,255,0.22);
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: rgba(255,255,255,0.5);
+            font-size: 13px;
+            margin-bottom: 12px;
+            text-align: center;
+            padding: 0 12px;
+        }
+        .qy-photo-ph code {
+            font-size: 10px;
+            color: rgba(255,255,255,0.32);
+            word-break: break-all;
+            font-family: monospace;
+        }
+        .qy-desc {
+            font-size: 14px;
+            line-height: 1.75;
+            color: rgba(255,255,255,0.88);
+            margin-bottom: 8px;
+        }
+        .qy-tip {
+            font-size: 12.5px;
+            line-height: 1.7;
+            color: rgba(140, 210, 255, 0.9);
+            margin-bottom: 8px;
+            padding-left: 10px;
+            border-left: 2px solid rgba(140,210,255,0.5);
+        }
+        .qy-warn {
+            font-size: 12.5px;
+            line-height: 1.7;
+            color: rgba(255, 170, 120, 0.95);
+            margin-bottom: 12px;
+            padding-left: 10px;
+            border-left: 2px solid rgba(255,150,90,0.6);
+        }
+        .qy-warn:empty { display: none; }
+        .qy-nav {
+            display: flex;
+            gap: 10px;
+        }
+        .qy-nav button {
+            flex: 1;
+            padding: 10px 0;
+            border-radius: 11px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .qy-nav button:active { transform: scale(0.96); }
+
+        /* ===== 变身特效 ===== */
+        #qyFx {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            z-index: 40;
+            pointer-events: none;
+        }
+        #qyFx.show { display: flex; }
+        .qy-flash {
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            opacity: 0;
+        }
+        .qy-flash.go { animation: qyFlash 1.8s ease-out forwards; }
+        @keyframes qyFlash {
+            0%   { opacity: 0; }
+            6%   { opacity: 0.92; }
+            22%  { opacity: 0; }
+            100% { opacity: 0; }
+        }
+        .qy-beam {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 900px;
+            height: 900px;
+            margin: -450px 0 0 -450px;
+            background: conic-gradient(from 0deg,
+                rgba(0,200,255,0) 0deg,
+                rgba(0,200,255,0.42) 20deg,
+                rgba(0,200,255,0) 45deg,
+                rgba(255,80,200,0) 90deg,
+                rgba(255,80,200,0.38) 115deg,
+                rgba(255,80,200,0) 145deg,
+                rgba(120,255,160,0) 200deg,
+                rgba(120,255,160,0.4) 225deg,
+                rgba(120,255,160,0) 255deg,
+                rgba(255,210,80,0) 300deg,
+                rgba(255,210,80,0.36) 325deg,
+                rgba(255,210,80,0) 355deg);
+            border-radius: 50%;
+            opacity: 0;
+        }
+        .qy-beam.go { animation: qyBeamSpin 1.8s linear forwards; }
+        @keyframes qyBeamSpin {
+            0%   { opacity: 0; transform: rotate(0deg) scale(0.55); }
+            12%  { opacity: 1; }
+            70%  { opacity: 0.85; }
+            100% { opacity: 0; transform: rotate(420deg) scale(1.25); }
+        }
+        .qy-ring {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid rgba(120, 255, 190, 0.95);
+            box-shadow: 0 0 26px rgba(120,255,190,0.65), inset 0 0 26px rgba(120,255,190,0.45);
+            opacity: 0;
+        }
+        .qy-ring.go { animation: qyRingOut 1.8s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
+        @keyframes qyRingOut {
+            0%   { opacity: 0;   transform: scale(0.2); border-width: 10px; }
+            14%  { opacity: 1; }
+            75%  { opacity: 0.7; }
+            100% { opacity: 0;   transform: scale(6.5); border-width: 1px; }
+        }
+        .qy-fxtext {
+            position: absolute;
+            text-align: center;
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 5px;
+            line-height: 1.35;
+            color: #fff;
+            text-shadow: 0 0 18px rgba(120,255,190,0.9), 0 0 42px rgba(90,170,255,0.7);
+            opacity: 0;
+        }
+        .qy-fxtext small {
+            font-size: 17px;
+            letter-spacing: 3px;
+            color: rgba(255, 225, 130, 0.98);
+        }
+        .qy-fxtext.go { animation: qyTextPop 1.8s cubic-bezier(0.22,1.2,0.36,1) forwards; }
+        @keyframes qyTextPop {
+            0%   { opacity: 0; transform: scale(0.5); }
+            16%  { opacity: 1; transform: scale(1.12); }
+            24%  { transform: scale(1); }
+            72%  { opacity: 1; }
+            100% { opacity: 0; transform: scale(1.06); }
+        }
+
+        /* 变身驱动器大图 —— 只有一张 */
+        #qyDriverFx {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 42;
+            pointer-events: none;
+        }
+        #qyDriverFx.show { display: flex; }
+        #qyDriverFx img {
+            max-width: 76vw;
+            max-height: 52vh;
+            border-radius: 14px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 34px rgba(120,255,190,0.6));
+        }
+        #qyDriverFx.go img { animation: qyDriverPop 1.8s cubic-bezier(0.22,1.1,0.36,1) forwards; }
+        @keyframes qyDriverPop {
+            0%   { opacity: 0; transform: scale(0.42) rotate(-9deg); }
+            15%  { opacity: 1; transform: scale(1.1) rotate(2deg); }
+            23%  { transform: scale(1) rotate(0deg); }
+            72%  { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.14); }
+        }
     </style>
 </head>
 <body>
@@ -1428,6 +1890,97 @@
 
         <!-- 调试信息（可删） -->
         <div id="den-console"></div>
+    </div>
+
+
+    <!-- ============================================================
+     ★ 秋游地图
+     ============================================================ -->
+    <button id="autumnFabBtn" title="秋游地图">🍂</button>
+
+    <div id="autumnMapPage">
+        <div class="qy-header">
+            <span>桥头生态园 · 秋游地图</span>
+            <button id="qyCloseBtn" title="关闭">✕</button>
+        </div>
+
+        <div class="qy-stage" id="qyStage">
+            <div class="qy-world" id="qyWorld">
+                <!-- 地图底图 -->
+                <svg class="qy-map-svg" viewBox="0 0 900 600" preserveAspectRatio="none">
+                    <rect width="900" height="600" fill="#79bd77"/>
+                    <!-- 林地 -->
+                    <ellipse cx="150" cy="120" rx="105" ry="72" fill="#5aa85f" opacity="0.85"/>
+                    <ellipse cx="760" cy="110" rx="92"  ry="62" fill="#5aa85f" opacity="0.8"/>
+                    <ellipse cx="110" cy="470" rx="98"  ry="68" fill="#5aa85f" opacity="0.82"/>
+                    <ellipse cx="780" cy="480" rx="105" ry="70" fill="#5aa85f" opacity="0.8"/>
+                    <ellipse cx="450" cy="520" rx="130" ry="60" fill="#5aa85f" opacity="0.55"/>
+                    <!-- 中心湖 -->
+                    <ellipse cx="400" cy="255" rx="150" ry="98" fill="#5aa8dd" opacity="0.85"/>
+                    <ellipse cx="400" cy="255" rx="132" ry="84" fill="#6fb8e6" opacity="0.55"/>
+                    <!-- 小路 -->
+                    <path d="M420 470 Q400 380 400 340" stroke="#d9c9a3" stroke-width="13" fill="none" opacity="0.85"/>
+                    <path d="M400 160 Q450 120 520 130" stroke="#d9c9a3" stroke-width="11" fill="none" opacity="0.8"/>
+                    <path d="M550 200 Q650 210 700 270" stroke="#d9c9a3" stroke-width="11" fill="none" opacity="0.8"/>
+                    <path d="M250 250 Q180 250 150 300" stroke="#d9c9a3" stroke-width="10" fill="none" opacity="0.75"/>
+                    <path d="M560 330 Q640 350 690 400" stroke="#d9c9a3" stroke-width="10" fill="none" opacity="0.75"/>
+                    <path d="M300 420 Q200 400 140 420" stroke="#d9c9a3" stroke-width="10" fill="none" opacity="0.7"/>
+                </svg>
+
+                <!-- 10 个景点（坐标基于 900x600） -->
+                <div class="qy-spot" data-spot="0" style="left:420px;top:470px;"><span class="qy-spot-ic">🚪</span><span class="qy-spot-tx">大门</span></div>
+                <div class="qy-spot" data-spot="1" style="left:330px;top:230px;"><span class="qy-spot-ic">💧</span><span class="qy-spot-tx">中心湖</span></div>
+                <div class="qy-spot" data-spot="2" style="left:560px;top:140px;"><span class="qy-spot-ic">🚂</span><span class="qy-spot-tx">小火车</span></div>
+                <div class="qy-spot" data-spot="3" style="left:715px;top:270px;"><span class="qy-spot-ic">🛝</span><span class="qy-spot-tx">水滑道</span></div>
+                <div class="qy-spot" data-spot="4" style="left:690px;top:410px;"><span class="qy-spot-ic">🪢</span><span class="qy-spot-tx">绳网秋千</span></div>
+                <div class="qy-spot" data-spot="5" style="left:560px;top:345px;"><span class="qy-spot-ic">💦</span><span class="qy-spot-tx">水上乐园</span></div>
+                <div class="qy-spot" data-spot="6" style="left:145px;top:310px;"><span class="qy-spot-ic">🐰</span><span class="qy-spot-tx">萌宠乐园</span></div>
+                <div class="qy-spot" data-spot="7" style="left:190px;top:430px;"><span class="qy-spot-ic">🌾</span><span class="qy-spot-tx">农耕体验</span></div>
+                <div class="qy-spot" data-spot="8" style="left:330px;top:455px;"><span class="qy-spot-ic">🎪</span><span class="qy-spot-tx">无动力乐园</span></div>
+                <div class="qy-spot" data-spot="9" style="left:740px;top:130px;"><span class="qy-spot-ic">🏕️</span><span class="qy-spot-tx">草坪休息区</span></div>
+
+                <!-- 记忆体 -->
+                <div class="qy-mem" data-mem="cyclone" style="left:812px;top:44px;">
+                    <img src="assets/img/Projuct Autumn/cyclone.png" alt="疾风"><small>疾风</small>
+                </div>
+                <div class="qy-mem" data-mem="joker" style="left:812px;top:106px;">
+                    <img src="assets/img/Projuct Autumn/joker.png" alt="王牌"><small>王牌</small>
+                </div>
+            </div>
+
+            <!-- 变身特效层 -->
+            <div id="qyFx">
+                <div class="qy-flash"></div>
+                <div class="qy-beam"></div>
+                <div class="qy-ring"></div>
+                <div class="qy-fxtext" id="qyFxText"></div>
+            </div>
+            <div id="qyDriverFx"><img src="" alt=""></div>
+
+            <!-- 缩放 -->
+            <div class="qy-zoom">
+                <button id="qyZoomIn"  title="放大">+</button>
+                <button id="qyZoomOut" title="缩小">−</button>
+            </div>
+
+            <!-- 景点面板 -->
+            <div id="qySheet">
+                <div class="qy-sheet-bar"></div>
+                <div class="qy-sheet-head">
+                    <b id="qySheetName"></b>
+                    <span class="qy-no" id="qySheetNo"></span>
+                    <button id="qySheetClose" title="关闭">✕</button>
+                </div>
+                <div id="qySheetPhoto"></div>
+                <p class="qy-desc" id="qySheetDesc"></p>
+                <p class="qy-tip"  id="qySheetTip"></p>
+                <p class="qy-warn" id="qySheetWarn"></p>
+                <div class="qy-nav">
+                    <button id="qyPrev">◀ 上一个</button>
+                    <button id="qyNext">下一个 ▶</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -1905,9 +2458,9 @@
             5: { title: '周杰伦的档案', icon: '🎤', name: '周杰伦',
                 media: { type: 'img', src: IMG + '20260627/kEPC/754X1010/IMG_20260627_202749.JPG' },
                 desc: '周杰伦在模仿大赛中拿了第二名', hobby: '开演唱会' },
-            6: { title: '？？？的档案', icon: '🌸', name: '？？？',
-                media: { type: 'img', src: IMG + '' },
-                desc: '', hobby: '' },
+            6: { title: '万云欣的档案', icon: '🌸', name: '万云欣',
+                media: { type: 'img', src: IMG + '20260627/k9jw/1080X1440/52379680428784159971782547564750.jpg' },
+                desc: '班级女神，老师眼中的乖乖女', hobby: '追剧' },
             7: { title: '合而为一', icon: '👬', name: '假面骑士创骑 剧场版 合而为一',
                 media: { type: 'video', src: 'assets/video/Kamen Rider Build : Be The One.mp4' },
                 desc: '', hobby: '' },
@@ -1938,6 +2491,9 @@
                     { type: 'img', src: 'assets/img/Screenshot_20261012_210104.jpg' },
                     { type: 'img', src: 'assets/img/Screenshot_20261012_210119.jpg' },
                     { type: 'img', src: 'assets/img/Screenshot_20261012_210140.jpg' },
+                    { type: 'img', src: 'assets/img/Screenshot_20261130_195711.jpg' },
+                    { type: 'img', src: 'assets/img/Screenshot_20261130_195711.jpg' },
+
                 ],
                 desc: '陈学锦的儿子', hobby: '臭美' },
             14: { title: '水猴子的档案', icon: '🐒', name: '水猴子',
@@ -1952,6 +2508,7 @@
         var socialApps = [
             { icon: '📱', label: '农大吊快手', url: 'https://v.kuaishou.com/K3Eo12Lb' },
             { icon: '📱', label: '周杰伦快手', url: 'https://v.kuaishou.com/n5lmxHYy' },
+            { icon: '📱', label: '万云欣快手', url: 'https://v.kuaishou.com/J2h222Yw' },
             { icon: '📱', label: '乌冬瓜快手', url: 'https://v.kuaishou.com/JWQSzQca' },
             { icon: '📱', label: '自慰浩快手', url: 'https://v.kuaishou.com/K5WWSmm1' },
             { icon: '📱', label: '鸡爪哥快手', url: 'https://v.kuaishou.com/n5K3jsuX' },
@@ -3116,6 +3673,252 @@ if (btn) btn.click();
 }
 touchStartX = null;
 });
+
+        // ================================================================
+        // ★ 秋游地图 + 记忆体玩法（桥头生态园）
+        // ================================================================
+        (function () {
+            'use strict';
+
+            // ---------- 在这里填你的图片/音效路径 ----------
+            var IMG_DIR  = 'assets/img/ProjuctAutumn/';   // 图片文件夹（结尾必须带 /）
+            var HENSHIN_SOUND = IMG_DIR + 'henshin.mp3';    // 只点一枚记忆体时的音效
+            var DOUBLE_SOUND  = IMG_DIR + 'double.mp3';     // 两枚都点齐的变身音效
+            var DRIVER_IMG    = IMG_DIR + 'driver.png';     // 变身时显示的驱动器大图（只有一张）
+            // ------------------------------------------------
+
+            var SPOTS = [
+                { name:'大门',        file:'Screenshot_20261130_203856.jpg',    desc:'桥头生态园主入口，牌坊式大门，秋游集合点。',
+                  tip:'园区占地约 800 亩，是东莞北部较大的生态休闲园。', warn:'集合时不要离队，门口车多注意安全。' },
+                { name:'中心湖',      file:'Screenshot_20261130_202848.jpg',  desc:'园区核心景观，湖水清澈，四周绿树环绕，可沿湖散步观景。',
+                  tip:'湖中有小船滑行。', warn:'严禁翻越护栏，不要往湖里扔东西。' },
+                { name:'观光小火车',  file:'Screenshot_20261130_201423.jpg',  desc:'沿湖行驶的观光小火车，全程约 2 分钟，沿途秋色尽收眼底。',
+                  tip:'轨道全长约 1.2 公里。', warn:'' },
+                { name:'玻璃水滑道',  file:'Screenshot_20261130_201231.jpg',  desc:'刺激又清凉，是最受欢迎的项目。',
+                  tip:'体型瘦的坐前面，体型重的坐后面', warn:'身高不足 1.2 米禁止乘坐。' },
+                { name:'绳网秋千',    file:'Screenshot_20261130_201511.jpg', desc:'大型绳网攀爬区配巨型秋千，考验平衡力和胆量。',
+                  tip:'', warn:'必须穿运动鞋，禁止穿拖鞋上网，恐高者慎入。' },
+                { name:'水上乐园',    file:'Screenshot_20261130_201358.jpg', desc:'夏天来这里最凉快。',
+                  tip:'', warn:'禁止在乐园里饮食。' },
+                { name:'喷水小船',    file:'Screenshot_20261130_201256.jpg', desc:'可以静静地开船，也可以开水枪捉弄别人。',
+                  tip:'水很脏，不要乱射。', warn:'不要将水射到对方的敏感部位。' },
+                { name:'食堂',    file:'Screenshot_20261130_203344.jpg', desc:'中午的时候，大家都要在这聚集吃午饭。',
+                  tip:'食堂的辣菜很好吃哦！', warn:'珍惜粮食，请勿浪费。' },
+                { name:'水上蹦床',  file:'Screenshot_20261130_203616.jpg',   desc:'水上面有蓝色皮垫，不用担心溅到衣服上。',
+                  tip:'', warn:'禁止在蹦床上饮食。' },
+                { name:'红枫小道',  file:'Screenshot_20261129_202912_edit_123831187914072.jpg',     desc:'只是左右两边种着一大堆枫树罢了。',
+                  tip:'草坪边有树荫，中午最热的时候往那边躲。', warn:'垃圾随身带走，不要踩踏标识的养护区。' }
+            ];
+
+            // 路径兜底：本地 file:// 下空格/中文要编码，否则图片加载失败
+            function safeUrl(p) {
+                if (!p) return '';
+                try { return encodeURI(p); } catch (e) { return p; }
+            }
+
+            var page      = document.getElementById('autumnMapPage');
+            var stage     = document.getElementById('qyStage');
+            var world     = document.getElementById('qyWorld');
+            var sheet     = document.getElementById('qySheet');
+            var sName     = document.getElementById('qySheetName');
+            var sNo       = document.getElementById('qySheetNo');
+            var sPhoto    = document.getElementById('qySheetPhoto');
+            var sDesc     = document.getElementById('qySheetDesc');
+            var sTip      = document.getElementById('qySheetTip');
+            var sWarn     = document.getElementById('qySheetWarn');
+            var fx        = document.getElementById('qyFx');
+            var fxText    = document.getElementById('qyFxText');
+            var driverFx  = document.getElementById('qyDriverFx');
+
+            // 结构缺失时静默退出，绝不影响原有功能
+            if (!page || !stage || !world || !sheet || !driverFx || !fxText) return;
+            var driverImg = driverFx.querySelector('img');
+
+            var cur   = 0;
+            var mem   = { cyclone: false, joker: false };
+            var busy  = false;
+            var scale = 1, tx = 0, ty = 0;
+
+            // ---------- 打开 / 关闭 ----------
+            document.getElementById('autumnFabBtn').addEventListener('click', function () {
+                page.classList.add('show');
+                fitInitial();
+            });
+            document.getElementById('qyCloseBtn').addEventListener('click', function () {
+                page.classList.remove('show');
+                sheet.classList.remove('show');
+            });
+            document.getElementById('qySheetClose').addEventListener('click', function () {
+                sheet.classList.remove('show');
+            });
+
+            // 首屏把地图缩放到刚好铺满
+            function fitInitial() {
+                var w = stage.clientWidth || 360;
+                scale = Math.max(0.42, Math.min(1.4, w / 900));
+                tx = 0; ty = 0;
+                applyTransform();
+            }
+
+            function applyTransform() {
+                world.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+            }
+
+            // ---------- 景点面板 ----------
+            function showSpot(i) {
+                cur = (i + SPOTS.length) % SPOTS.length;
+                var s = SPOTS[cur];
+                sName.textContent = s.name;
+                sNo.textContent   = (cur + 1) + ' / ' + SPOTS.length;
+                var src = s.img || (IMG_DIR + s.file);
+                if (src) {
+                    sPhoto.innerHTML = '';
+                    var im = new Image();
+                    im.className = 'qy-photo';
+                    im.alt = s.name;
+                    im.src = safeUrl(src);
+                    im.onerror = function () {
+                        sPhoto.innerHTML = '<div class="qy-photo-ph">图片没找到<br><code>' +
+                                           src + '</code></div>';
+                    };
+                    sPhoto.appendChild(im);
+                } else {
+                    sPhoto.innerHTML = '<div class="qy-photo-ph">这个景点还没配图<br><code>' +
+                                       IMG_DIR + s.file + '</code></div>';
+                }
+                sDesc.textContent = s.desc;
+                sTip.textContent  = s.tip || '';
+                sWarn.textContent = s.warn || '';
+                sheet.classList.add('show');
+                var spots = document.querySelectorAll('.qy-spot');
+                for (var k = 0; k < spots.length; k++) {
+                    spots[k].classList.toggle('visited', +spots[k].dataset.spot === cur);
+                }
+            }
+
+            var spotEls = document.querySelectorAll('.qy-spot');
+            for (var i = 0; i < spotEls.length; i++) {
+                spotEls[i].addEventListener('click', function () {
+                    showSpot(+this.dataset.spot);
+                });
+            }
+            document.getElementById('qyPrev').addEventListener('click', function () { showSpot(cur - 1); });
+            document.getElementById('qyNext').addEventListener('click', function () { showSpot(cur + 1); });
+
+            // ---------- 记忆体 ----------
+            function playSound(url) {
+                if (!url) return;
+                try {
+                    var a = new Audio(safeUrl(url));
+                    a.volume = 0.85;
+                    var pr = a.play();
+                    if (pr && pr.catch) pr.catch(function () {});
+                } catch (e) {}
+            }
+
+            function doHenshin() {
+                if (busy) return;
+                busy = true;
+
+                playSound(DOUBLE_SOUND);
+
+                // 驱动器大图：只有一张，1.8s 后连同音效一起消失
+                if (DRIVER_IMG) {
+                    driverImg.src = safeUrl(DRIVER_IMG);
+                    driverFx.classList.add('show');
+                    void driverFx.offsetWidth;
+                    driverFx.classList.add('go');
+                }
+
+                fxText.innerHTML = 'CYCLONE!<br><small>JOKER!</small>';
+                fx.classList.add('show');
+                var parts = fx.querySelectorAll('.qy-flash,.qy-beam,.qy-ring,.qy-fxtext');
+                for (var p = 0; p < parts.length; p++) parts[p].classList.add('go');
+
+                setTimeout(function () {
+                    fx.classList.remove('show');
+                    for (var q = 0; q < parts.length; q++) parts[q].classList.remove('go');
+                    driverFx.classList.remove('show', 'go');
+                    driverImg.src = '';          // 清空，下次能重新触发动画
+                    fxText.innerHTML = '';
+                    mem = { cyclone: false, joker: false };
+                    var ms = document.querySelectorAll('.qy-mem');
+                    for (var m = 0; m < ms.length; m++) ms[m].classList.remove('on');
+                    busy = false;
+                }, 1800);
+            }
+
+            var memEls = document.querySelectorAll('.qy-mem');
+            for (var j = 0; j < memEls.length; j++) {
+                memEls[j].addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (busy) return;
+                    var el  = this;
+                    var key = el.dataset.mem;
+                    if (mem[key]) return;
+
+                    mem[key] = true;
+                    el.classList.add('on', 'tap');
+                    setTimeout(function () { el.classList.remove('tap'); }, 320);
+
+                    if (mem.cyclone && mem.joker) {
+                        doHenshin();              // 两枚齐了 → 图 + 音效
+                    } else {
+                        playSound(HENSHIN_SOUND); // 只点一枚 → 只放音效，不出图
+                    }
+                });
+            }
+
+            // ---------- 缩放 ----------
+            document.getElementById('qyZoomIn').addEventListener('click', function () {
+                scale = Math.min(2.2, scale + 0.2); applyTransform();
+            });
+            document.getElementById('qyZoomOut').addEventListener('click', function () {
+                scale = Math.max(0.4, scale - 0.2); applyTransform();
+            });
+
+            // ---------- 拖拽平移 ----------
+            var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
+            stage.addEventListener('pointerdown', function (e) {
+                dragging = true; moved = false;
+                sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
+                stage.classList.add('grabbing');
+                if (stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
+            });
+            stage.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+                var dx = e.clientX - sx, dy = e.clientY - sy;
+                if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+                tx = ox + dx; ty = oy + dy;
+                applyTransform();
+            });
+            function endDrag() { dragging = false; stage.classList.remove('grabbing'); }
+            stage.addEventListener('pointerup', endDrag);
+            stage.addEventListener('pointercancel', endDrag);
+            stage.addEventListener('pointerleave', function () { if (dragging) endDrag(); });
+
+            // 滚轮缩放
+            stage.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                scale = Math.max(0.4, Math.min(2.2, scale - (e.deltaY > 0 ? 0.12 : -0.12)));
+                applyTransform();
+            }, { passive: false });
+
+            // 双指缩放
+            var pinchDist = null;
+            stage.addEventListener('touchmove', function (e) {
+                if (e.touches.length !== 2) return;
+                var d = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY);
+                if (pinchDist) {
+                    scale = Math.max(0.4, Math.min(2.2, scale * (d / pinchDist)));
+                    applyTransform();
+                }
+                pinchDist = d;
+            }, { passive: true });
+            stage.addEventListener('touchend', function () { pinchDist = null; });
+        })();
     </script>
 </body>
 </html>
