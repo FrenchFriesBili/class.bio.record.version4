@@ -1167,11 +1167,7 @@
         }
         #den-white-flash.flash { opacity: 1; }
 
-        /* ★★★ 视频放置处 ★★★
-           一个 video 元素，同时负责"只播声音"和"显示画面"
-           音频阶段：opacity:0（画面隐藏，只听声音）
-           白屏后：  opacity:1（画面直接露出来，视频一直在播，无缝衔接）
-           >>> 视频文件改这里一个地方即可 <<< */
+
         #den-video-element {
             position: fixed;
             inset: 0;
@@ -1179,12 +1175,12 @@
             height: 100%;
             object-fit: contain;
             z-index: 60004;
-            opacity: 0;              /* 音频阶段：画面隐藏 */
+            opacity: 0;        
             pointer-events: none;
             transition: opacity 0.15s ease;
         }
         #den-video-element.show {
-            opacity: 1;              /* 白屏后：画面直接显示，视频不重置、不重新加载 */
+            opacity: 1;    
             pointer-events: auto;
         }
 
@@ -1356,7 +1352,7 @@
         .pigX-overlay[data-pigx-state="typing"] .pigX-next { opacity: 0.4; }
 
         /* ============================================================
-         ★ 秋游地图模块（桥头生态园）
+         ★ 秋游地图模块
          ============================================================ */
         #autumnFabBtn {
             position: fixed;
@@ -1790,7 +1786,7 @@
             100% { opacity: 0; transform: scale(1.06); }
         }
 
-        /* 变身驱动器大图 —— 只有一张 */
+        /* 变身驱动器大图  */
         #qyDriverFx {
             position: absolute;
             inset: 0;
@@ -1816,6 +1812,7 @@
             72%  { opacity: 1; transform: scale(1); }
             100% { opacity: 0; transform: scale(1.14); }
         }
+
     </style>
 </head>
 <body>
@@ -1858,10 +1855,9 @@
         <div id="whiteFlash"></div>
         <div id="crackHint"></div>
 
-        <!-- 裂屏彩蛋最终视频 -->
+        <!-- 裂屏彩蛋视频 -->
         <div id="eggVideoContainer">
             <video id="eggVideo" playsinline>
-                <!-- ★★★ 在这里替换为你自己的视频文件 ★★★ -->
                 <source src="assets/video/Ryuki OP.mp4" type="video/mp4">
             </video>
         </div>
@@ -1869,7 +1865,7 @@
         <!-- 时钟彩蛋视频 -->
         <div id="clockEggVideoContainer">
             <video id="clockEggVideo" playsinline>
-                <source src="assets/video/video_260830_213650.mp4" type="video/mp4">
+                <source src="assets/video/Zi-O OP.mp4" type="video/mp4">
             </video>
         </div>
 
@@ -1881,14 +1877,10 @@
         </div>
         <div id="den-narration"><span id="denLine1"></span><span id="denLine2"></span></div>
         <div id="den-white-flash"></div>
-
-        <!-- ★★★ 视频放置处：DenLiner 彩蛋唯一视频元素 ★★★
-             >>> 只改这一个 src 就行，音频和画面是同一个视频 <<< -->
         <video id="den-video-element" playsinline webkit-playsinline preload="auto">
             <source src="assets/video/Den-O OP.mp4" type="video/mp4">
         </video>
 
-        <!-- 调试信息（可删） -->
         <div id="den-console"></div>
     </div>
 
@@ -1929,22 +1921,22 @@
 
                 <!-- 10 个景点（坐标基于 900x600） -->
                 <div class="qy-spot" data-spot="0" style="left:420px;top:470px;"><span class="qy-spot-ic">🚪</span><span class="qy-spot-tx">大门</span></div>
-                <div class="qy-spot" data-spot="1" style="left:330px;top:230px;"><span class="qy-spot-ic">💧</span><span class="qy-spot-tx">中心湖</span></div>
+                <div class="qy-spot" data-spot="1" style="left:330px;top:230px;"><span class="qy-spot-ic">🌊</span><span class="qy-spot-tx">中心湖</span></div>
                 <div class="qy-spot" data-spot="2" style="left:560px;top:140px;"><span class="qy-spot-ic">🚂</span><span class="qy-spot-tx">小火车</span></div>
-                <div class="qy-spot" data-spot="3" style="left:715px;top:270px;"><span class="qy-spot-ic">🛝</span><span class="qy-spot-tx">水滑道</span></div>
+                <div class="qy-spot" data-spot="3" style="left:715px;top:270px;"><span class="qy-spot-ic">🛝</span><span class="qy-spot-tx">玻璃水滑道</span></div>
                 <div class="qy-spot" data-spot="4" style="left:690px;top:410px;"><span class="qy-spot-ic">🪢</span><span class="qy-spot-tx">绳网秋千</span></div>
                 <div class="qy-spot" data-spot="5" style="left:560px;top:345px;"><span class="qy-spot-ic">💦</span><span class="qy-spot-tx">水上乐园</span></div>
-                <div class="qy-spot" data-spot="6" style="left:145px;top:310px;"><span class="qy-spot-ic">🐰</span><span class="qy-spot-tx">萌宠乐园</span></div>
-                <div class="qy-spot" data-spot="7" style="left:190px;top:430px;"><span class="qy-spot-ic">🌾</span><span class="qy-spot-tx">农耕体验</span></div>
-                <div class="qy-spot" data-spot="8" style="left:330px;top:455px;"><span class="qy-spot-ic">🎪</span><span class="qy-spot-tx">无动力乐园</span></div>
-                <div class="qy-spot" data-spot="9" style="left:740px;top:130px;"><span class="qy-spot-ic">🏕️</span><span class="qy-spot-tx">草坪休息区</span></div>
+                <div class="qy-spot" data-spot="6" style="left:145px;top:310px;"><span class="qy-spot-ic">🛳</span><span class="qy-spot-tx">喷水小船</span></div>
+                <div class="qy-spot" data-spot="7" style="left:190px;top:430px;"><span class="qy-spot-ic">🌾</span><span class="qy-spot-tx">食堂</span></div>
+                <div class="qy-spot" data-spot="8" style="left:330px;top:455px;"><span class="qy-spot-ic">🛀</span><span class="qy-spot-tx">水上蹦床</span></div>
+                <div class="qy-spot" data-spot="9" style="left:740px;top:130px;"><span class="qy-spot-ic">🌇</span><span class="qy-spot-tx">红枫小道</span></div>
 
                 <!-- 记忆体 -->
                 <div class="qy-mem" data-mem="cyclone" style="left:812px;top:44px;">
-                    <img src="assets/img/Projuct Autumn/cyclone.png" alt="疾风"><small>疾风</small>
+                    <img src="assets/img/ProjuctAutumn/cyclone.png" alt="疾风"><small>疾风</small>
                 </div>
                 <div class="qy-mem" data-mem="joker" style="left:812px;top:106px;">
-                    <img src="assets/img/Projuct Autumn/joker.png" alt="王牌"><small>王牌</small>
+                    <img src="assets/img/ProjuctAutumn/joker.png" alt="王牌"><small>王牌</small>
                 </div>
             </div>
 
@@ -2017,7 +2009,6 @@
         }
 
         // ===== 时钟 + 时钟彩蛋 =====
-        var CLOCK_EGG_VIDEO_SRC  = 'assets/video/video_260830_213650.mp4';
         var CLOCK_EGG_FROZEN_DATE = '2018/09/02';
 
         var clockEl       = document.getElementById('clock');
@@ -2039,28 +2030,29 @@
         tickClock();
         setInterval(tickClock, 10000);
 
-        function triggerClockEgg() {
-            if (clockPlayed) return;
-            if (!clockFrozen) {
-                clockFrozen = true;
-                clockEl.textContent = CLOCK_EGG_FROZEN_DATE;
-                clockEl.classList.add('frozen');
-            } else {
-                clockPlayed = true;
-                clockVideoEl.src = CLOCK_EGG_VIDEO_SRC;
-                clockVideoBox.classList.add('show');
-                var p = clockVideoEl.play();
-                if (p && typeof p.then === 'function') {
-                    p.then(function() {}, function() {
-                        clockVideoEl.muted = true;
-                        clockVideoEl.play();
-                    });
-                }
-                clockVideoEl.onended = function() {
-                    clockVideoBox.classList.remove('show');
-                };
-            }
+function triggerClockEgg() {
+    if (clockPlayed) return;
+    if (!clockFrozen) {
+        clockFrozen = true;
+        clockEl.textContent = CLOCK_EGG_FROZEN_DATE;
+        clockEl.classList.add('frozen');
+    } else {
+        clockPlayed = true;
+        clockVideoEl.load();
+        clockVideoBox.classList.add('show');
+        var p = clockVideoEl.play();
+        if (p && typeof p.then === 'function') {
+            p.then(function() {}, function() {
+                clockVideoEl.muted = true;
+                clockVideoEl.play();
+            });
         }
+        clockVideoEl.onended = function() {
+            clockVideoBox.classList.remove('show');
+        };
+    }
+}
+
 
         function onDesktopBlank(e) {
             var t = e.target;
@@ -2444,41 +2436,41 @@
 
         var archiveData = {
             1: { title: '鸡爪哥的档案', icon: '🐔', name: '鸡爪哥',
-                media: { type: 'img', src:'https://img2.tofaka.com/autoupload/f/v6gv4/20260919/sg7u/720X1600/Screenshot_20260919_102508.jpg' },
+                media: { type: 'img', src:'assets/img/Screenshot_20260919_102508.jpg' },
                 desc: '全班颜值最高的人', hobby: '玩摇杆' },
             2: { title: '农大吊的档案', icon: '🌾', name: '农大吊',
-                media: { type: 'img', src: IMG + '20260629/npSV/780X1038/IMG_20260629_220745.JPG' },
+                media: { type: 'img', src:'assets/img/IMG_20260629_220745.JPG' },
                 desc: '鸡爪哥的忠实小迷弟', hobby: '玩摇杆' },
-            3: { title: '超越世代', icon: '😎', name: '假面骑士 超越世代',
-                media: { type: 'video', src:'assets/video/Kamen Rider Revice : Beyond Future.mp4' },
-                desc: '', hobby: '' },
+            3: { title: '巴马时光乐队', icon: '😂', name: '巴马时光乐队',
+                media: { type: 'img', src:'assets/img/52585157315482843701796134194436.jpg' },
+                desc: '巴马时光乐队，成员来自贫民窟，主唱孙浩铭', hobby: '' },
             4: { title: '谢龙辉的档案', icon: '🏸', name: '谢龙辉',
-                media: { type: 'img', src: IMG + '20260706/GBtC/652X684/IMG_20260706_202420.JPG' },
+                media: { type: 'img', src:'assets/img/IMG_20260706_202420.JPG' },
                 desc: '颜值仅次于鸡爪哥的人', hobby: '打羽毛球' },
             5: { title: '周杰伦的档案', icon: '🎤', name: '周杰伦',
-                media: { type: 'img', src: IMG + '20260627/kEPC/754X1010/IMG_20260627_202749.JPG' },
+                media: { type: 'img', src:'assets/img/IMG_20260627_202749.JPG' },
                 desc: '周杰伦在模仿大赛中拿了第二名', hobby: '开演唱会' },
             6: { title: '万云欣的档案', icon: '🌸', name: '万云欣',
-                media: { type: 'img', src: IMG + '20260627/k9jw/1080X1440/52379680428784159971782547564750.jpg' },
+                media: { type: 'img', src:'assets/img//52379680428784159971782547564750.jpg' },
                 desc: '班级女神，老师眼中的乖乖女', hobby: '追剧' },
-            7: { title: '合而为一', icon: '👬', name: '假面骑士创骑 剧场版 合而为一',
-                media: { type: 'video', src: 'assets/video/Kamen Rider Build : Be The One.mp4' },
-                desc: '', hobby: '' },
+            7: { title: '龙龙俊', icon: '👬', name: '龙龙俊',
+                media: { type: 'img', src: 'assets/img/ProjuctAutumn/Screenshot_20261130_201537.jpg' },
+                desc: '为什么他一点也不伤心？', hobby: '打瓦' },
             8: { title: '猪先生的档案', icon: '🐷', name: '猪先生',
                 media: { type: 'video', src: 'assets/video/mmexport1781624825964.mp4' },
                 desc: '对不起 对不起 对不起 ……', hobby: '对不起' },
-            9: { title: '平成终章', icon: '⏰', name: '假面骑士 平成世代 永恒 时王与创骑 携手全体平成骑士',
-                media: { type: 'video', src: 'assets/video/Kamen Rider Heisei Forever Build & Zi-O.mp4' },
-                desc: ' ', hobby: ' ' },
+            9: { title: '↑↓', icon: '👎', name: '↑↓',
+                media: { type: 'img', src: 'assets/img/1796128067460.jpeg' },
+                desc: '↑↓ ', hobby: '↑↓ ' },
             10: { title: '猪猪侠的档案', icon: '🦸', name: '猪猪侠',
-                media: { type: 'img', src: IMG + '20260701/VLKh/1706X1279/mmexport1782563403159.jpg' },
-                desc: '班主任眼中的乖乖男，但总被语文老师刁难', hobby: '？？' },
+                media: { type: 'img', src: 'assets/img/ProjuctAutumn/Screenshot_20261130_201610.jpg' },
+                desc: '班主任眼中的乖乖男，但总被语文老师刁难', hobby: '上超凡' },
             11: { title: '陈学锦的档案', icon: '💻', name: '陈学锦',
-                media: { type: 'img', src: 'https://img2.tofaka.com/autoupload/f/v6gv4/20260919/nptq/1706X1279/mmexport1788954869644.jpg' },
+                media: { type: 'img', src: 'assets/img/mmexport1788954869644.jpg' },
                 desc: '真正的黑客', hobby: '✈️' },
             12: { title: '大少爷的档案', icon: '👑', name: '大少爷',
-                media: { type: 'img', src: IMG + '20260627/d6I4/872X989/IMG_20260627_202835.JPG' },
-                desc: '？？', hobby: '？？' },
+                media: { type: 'img', src: IMG + 'assets/img/IMG_20260627_202835.JPG' },
+                desc: '巴马时光乐队架子手', hobby: '慢冷' },
             13: { title: '自慰浩的档案', icon: '💇', name: '自慰浩',
                 media: [
                     { type: 'img', src:'assets/img/Chen Zihao.jpg' },
@@ -2497,10 +2489,10 @@
                 ],
                 desc: '陈学锦的儿子', hobby: '臭美' },
             14: { title: '水猴子的档案', icon: '🐒', name: '水猴子',
-                media: { type: 'img', src: IMG + '20260627/Spkz/756X1008/IMG_20260627_203922.JPG' },
+                media: { type: 'img', src:'assets/img/IMG_20260627_203922.JPG' },
                 desc: '大表哥你是不是非要抢我的白菜', hobby: '马戏团演员' },
             15: { title: '男团出道秘图', icon: '🚫', name: '禁止泄露',
-                media: { type: 'img', src: IMG + '20260704/NbKR/1440X1080/52275534689625718631783150174145.jpg' },
+                media: { type: 'img', src:'assets/img/52275534689625718631783150174145.jpg' },
                 desc: '禁止泄露 禁止泄露', hobby: '禁止泄露' }
 
         };
@@ -2922,7 +2914,7 @@ return '<img class="avatar archive-photo" src="' + media.src + '" alt="" data-ar
                     '<div class="mc-btn" data-act="next">⏭</div>' +
                     '</div>' +
                     '<div class="music-playlist">' + plHtml + '</div>' +
-                    '<div class="music-hint">♪ 全局后台播放，关闭窗口/切到其他 App 继续响</div>' +
+                    '<div class="music-hint">♪ 全局后台播放</div>' +
                     '</div>';
 
                 StageManager.createWindow('music', 'Apple Music', '🎵', html, 380, 560);
@@ -3682,10 +3674,10 @@ touchStartX = null;
             'use strict';
 
             // ---------- 在这里填你的图片/音效路径 ----------
-            var IMG_DIR  = 'assets/img/ProjuctAutumn/';   // 图片文件夹（结尾必须带 /）
-            var HENSHIN_SOUND = IMG_DIR + 'henshin.mp3';    // 只点一枚记忆体时的音效
-            var DOUBLE_SOUND  = IMG_DIR + 'double.mp3';     // 两枚都点齐的变身音效
-            var DRIVER_IMG    = IMG_DIR + 'driver.png';     // 变身时显示的驱动器大图（只有一张）
+            var IMG_DIR  = 'assets/img/ProjuctAutumn/'; 
+            var HENSHIN_SOUND = IMG_DIR + 'henshin.mp4'; 
+            var DOUBLE_SOUND  = IMG_DIR + 'double.mp4'; 
+            var DRIVER_IMG    = IMG_DIR + 'doubledriver.png'; 
             // ------------------------------------------------
 
             var SPOTS = [
@@ -3920,6 +3912,7 @@ touchStartX = null;
             }, { passive: true });
             stage.addEventListener('touchend', function () { pinchDist = null; });
         })();
+
     </script>
 </body>
 </html>
