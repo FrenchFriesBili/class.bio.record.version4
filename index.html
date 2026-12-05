@@ -2812,7 +2812,7 @@ return '<img class="avatar archive-photo" src="' + media.src + '" alt="" data-ar
                 { title: 'EXCITE', artist: '三浦大知', src: 'assets/music/EXCITE.mp3', cover: 'Ex-Aid.jpg' },
                 { title: 'Be The One', artist: 'Beverly', src: 'assets/music/Be The One.mp3', cover: 'Build.jpg' },
                 { title: 'Over"Quartzer"', artist: '末吉秀太 & ISSA', src: 'assets/music/Over Quartzer.mp3', cover: 'Zi-O.jpg' },
-                { title: 'Flower In A Hurriance', artist: 'Rockstar', src: 'assets/music/Flower In A Hurriance.mp3', cover: 'Flower In A Hurriance.jpg' }
+                { title: 'Flower In A Hurriance', artist: 'Rockstar', src: 'assets/music/Flower In A Hurricane.mp3', cover: 'Flower In A Hurriance.jpg' }
             ];
 
             var globalAudio = document.getElementById('globalAudio');
@@ -3913,6 +3913,541 @@ touchStartX = null;
             stage.addEventListener('touchend', function () { pinchDist = null; });
         })();
 
-    </script>
+    
+/* ============================================================
+   假面骑士555 (Faiz) 翻盖手机彩蛋
+    连续点开「陈学锦的档案」3 次
+   ============================================================ */
+(function () {
+    'use strict';
+    var ASSET = {
+        key1: 'assets/audio/faiz/key1.mp3',
+        key2: 'assets/audio/faiz/key2.mp3',
+        key3: 'assets/audio/faiz/key3.mp3',
+        enter: 'assets/audio/faiz/enter.mp3',
+        standby: 'assets/audio/faiz/standby.mp3',
+        standby555: 'assets/audio/faiz/standby555.mp3',
+        henshin: 'assets/audio/faiz/henshin.mp3',
+        flipOpen: 'assets/audio/faiz/flip_open.mp3',
+        flipClose: 'assets/audio/faiz/flip_close.mp3',
+        error: 'assets/audio/faiz/error.mp3',
+        op: 'assets/video/Faiz OP.mp4'
+    };
+
+    /* ====== 通讯录（号码可自行修改） ====== */
+    var CONTACTS = [
+        { name: '乾巧',     role: '狼俄尔以诺 / Faiz',  number: '555', emoji: '🐺' },
+        { name: '门矢士', role: '假面骑士帝骑',     number: '0324', emoji: '🏃' },
+        { name: '红音也', role: '假面骑士暗黑月骑',  number: '2008', emoji: '🦇' },
+        { name: 'Smart Brain', role: '来电显示：未知号码', number: '53', emoji: '🏢' }
+
+    ];
+
+    var TAP_LIMIT = 3;    
+    var TAP_WINDOW = 4000;  
+    var RESET_MS = 5000;    
+    var ERROR_MS = 1100;    
+
+    /* ---------- 状态 ---------- */
+    var tapTimes = [];
+    var buffer = '';
+    var keyStep = 0;
+    var resetTimer = null;
+    var busy = false;   
+    var opened = false;
+    var errorTimer = null;
+    var lineTimer = null;
+
+    var pool = {};
+    function snd(key, silent) {
+        if (!pool[key]) {
+            var a = new Audio(ASSET[key]);
+            a.preload = 'auto';
+            pool[key] = a;
+        }
+        var a = pool[key];
+        try { a.currentTime = 0; } catch (e) {}
+        if (silent) return a;               
+        var p = a.play();
+        if (p && p.catch) p.catch(function () {});
+        return a;
+    }
+    function playUntilEnd(key, done) {
+        var a = snd(key, true);
+        var finished = false;
+        function fin() { if (!finished) { finished = true; done(); } }
+        a.onended = fin;
+        setTimeout(fin, 15000);   
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { fin(); });
+    }
+
+    /* ---------- 样式 ---------- */
+    var CSS = ''
+    + '#faizPhoneLauncher{position:fixed;left:22px;bottom:96px;z-index:99990;display:none;flex-direction:column;align-items:center;gap:6px;cursor:pointer;touch-action:none;}'
+    + '#faizPhoneLauncher.show{display:flex;animation:faizPop .45s cubic-bezier(.34,1.56,.64,1);}'
+    + '@keyframes faizPop{0%{opacity:0;transform:scale(.4) translateY(30px);}100%{opacity:1;transform:scale(1) translateY(0);}}'
+    + '#faizPhoneLauncher .fp-mini{width:58px;height:96px;border-radius:12px 12px 8px 8px;background:linear-gradient(160deg,#3a3f4a,#15171c);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0 8px;position:relative;}'
+    + '#faizPhoneLauncher .fp-mini::before{content:"";position:absolute;left:0;right:0;top:26px;height:1px;background:rgba(255,0,60,.55);}'
+    + '#faizPhoneLauncher .fp-logo{font-size:9px;font-weight:700;letter-spacing:1px;color:#ff2440;text-shadow:0 0 8px rgba(255,36,64,.8);margin-top:6px;}'
+    + '#faizPhoneLauncher .fp-mini .fp-scr{width:38px;height:26px;margin-top:4px;border-radius:3px;background:linear-gradient(#0b3a2a,#041c14);box-shadow:inset 0 0 6px rgba(0,255,170,.35);}'
+    + '#faizPhoneLauncher .fp-mini .fp-keys{display:grid;grid-template-columns:repeat(3,7px);gap:4px;}'
+    + '#faizPhoneLauncher .fp-mini .fp-keys i{width:7px;height:7px;border-radius:2px;background:#5c616c;display:block;}'
+    + '#faizPhoneLauncher .fp-tip{font-size:10px;color:rgba(255,255,255,.75);text-shadow:0 1px 4px #000;letter-spacing:1px;}'
+
+    + '#faizOverlay.show .desktop-icons,#faizOverlay.show .sm-dock,#faizOverlay.show .minimized-manager{pointer-events:none !important;}#faizOverlay{position:fixed;inset:0;z-index:99995;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(40,0,10,.55),rgba(0,0,0,.88));}'
+    + '#faizOverlay.show{display:flex;}'
+    + '.fp-phone{position:relative;width:300px;height:600px;perspective:1400px;}'
+
+    /* 机身下半（键盘底座） */
+    + '.fp-body{position:absolute;left:0;top:190px;width:300px;height:410px;border-radius:20px 20px 28px 28px;background:linear-gradient(155deg,#4a4f5a 0%,#22242b 45%,#121319 100%);box-shadow:0 30px 80px rgba(0,0,0,.8),inset 0 2px 0 rgba(255,255,255,.25),inset 0 -4px 12px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;padding-top:14px;}'
+    + '.fp-antenna{position:absolute;right:26px;top:-58px;width:7px;height:62px;border-radius:4px;background:linear-gradient(#777,#333);transform:rotate(18deg);transform-origin:bottom center;box-shadow:0 0 8px rgba(255,0,60,.35);}'
+    + '.fp-hinge{position:absolute;left:12px;right:12px;top:-9px;height:16px;border-radius:8px;background:linear-gradient(#6a6f7c,#2a2c34);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);}'
+
+    /* 主屏 */
+    + '.fp-screen-wrap{width:266px;height:196px;border-radius:8px;background:#020806;padding:7px;box-shadow:inset 0 0 0 2px #3d434e,inset 0 0 22px rgba(0,255,160,.12),0 4px 14px rgba(0,0,0,.6);position:relative;flex-shrink:0;}'
+    + '.fp-screen{width:100%;height:100%;border-radius:4px;overflow:hidden;position:relative;background:#031a12;}'
+    + '.fp-screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);}'
+    + '.fp-screen .fp-view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;}'
+    + '.fp-screen .fp-view.fp-scrolling{touch-action:none;scroll-behavior:auto;}'
+    + '.fp-screen .fp-view::-webkit-scrollbar{display:block;width:5px;}'
+    + '.fp-screen .fp-view::-webkit-scrollbar-track{background:rgba(0,255,160,.08);border-radius:3px;}'
+    + '.fp-screen .fp-view::-webkit-scrollbar-thumb{background:rgba(0,255,160,.45);border-radius:3px;}'
+    + '.fp-screen .fp-view::-webkit-scrollbar-thumb:active{background:rgba(255,53,79,.75);}'
+    + '.fp-view{scrollbar-color:rgba(0,255,160,.45) rgba(0,255,160,.08);scrollbar-width:thin;}'
+
+    + '.fp-status{display:flex;justify-content:space-between;align-items:center;font-size:9px;letter-spacing:1px;color:#7dffc4;padding:4px 8px;background:rgba(0,40,26,.6);border-bottom:1px solid rgba(0,255,160,.18);}'
+    + '.fp-status .rec{color:#ff3b52;font-weight:700;animation:faizBlink 1s steps(2) infinite;}'
+    + '@keyframes faizBlink{50%{opacity:.15;}}'
+    + '.fp-title{font-size:10px;letter-spacing:3px;color:#ff354f;text-align:center;padding:7px 0 3px;font-weight:700;text-shadow:0 0 10px rgba(255,53,79,.7);}'
+
+    + '.fp-contact{display:flex;align-items:center;gap:9px;padding:8px 10px;margin:5px 7px;border-radius:8px;background:linear-gradient(100deg,rgba(0,60,40,.55),rgba(0,25,18,.35));border:1px solid rgba(0,255,160,.16);cursor:pointer;touch-action:none;}'
+    + '.fp-contact:active{background:rgba(255,53,79,.22);border-color:rgba(255,53,79,.55);}'
+    + '.fp-contact .fp-ava{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;background:radial-gradient(circle at 35% 30%,#0d5c42,#03251a);border:1px solid rgba(0,255,160,.4);flex-shrink:0;}'
+    + '.fp-contact .fp-info{flex:1;min-width:0;}'
+    + '.fp-contact .fp-nm{font-size:12px;color:#eafff6;font-weight:600;}'
+    + '.fp-contact .fp-rl{font-size:8.5px;color:rgba(125,255,196,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+    + '.fp-contact .fp-num{font-size:10px;color:#7dffc4;letter-spacing:.5px;font-family:monospace;}'
+    + '.fp-hint{text-align:center;font-size:8px;color:rgba(125,255,196,.4);padding:4px 0 10px;letter-spacing:1px;}'
+
+    + '.fp-dial{padding:6px 10px 12px;}'
+    + '.fp-dnum{font-size:22px;letter-spacing:3px;color:#eafff6;text-align:center;font-family:monospace;min-height:30px;text-shadow:0 0 12px rgba(0,255,160,.5);}'
+    + '.fp-dstate{text-align:center;font-size:9px;color:#7dffc4;letter-spacing:2px;margin-bottom:6px;}'
+    + '.fp-dstate.calling{color:#ff3b52;animation:faizBlink .8s steps(2) infinite;}'
+    + '.fp-dstate.talk{color:#7dffc4;animation:none;line-height:1.5;min-height:26px;letter-spacing:1px;}'
+    + '.fp-dstate.talk b{color:#ff2440;font-weight:700;margin-right:6px;text-shadow:0 0 8px rgba(255,36,68,.7);}'
+    + '.fp-view.fp-error .fp-dnum{color:#ff354f;text-shadow:0 0 16px rgba(255,53,79,.9);}'
+    + '.fp-view.fp-error .fp-dstate{color:#ff354f;}'
+    + '.fp-view.fp-error::after{content:"ERROR";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;letter-spacing:8px;color:#ff354f;text-shadow:0 0 20px rgba(255,53,79,.9);background:rgba(90,0,10,.42);pointer-events:none;animation:faizErrFlash .18s steps(2) 4;}'
+    + '@keyframes faizErrFlash{50%{opacity:.25;}}'
+
+    + '.fp-op{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;}'
+    + '.fp-op video{width:100%;height:100%;object-fit:cover;}'
+
+    /* 键盘 */
+    + '.fp-keypad{display:grid;grid-template-columns:repeat(3,58px);gap:8px;margin-top:16px;}'
+    + '.fp-key{height:44px;border-radius:9px;background:linear-gradient(#3c414c,#1b1d24);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 0 #0a0b0e,inset 0 1px 0 rgba(255,255,255,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;}'
+    + '.fp-key:active,.fp-key.press{transform:translateY(3px);box-shadow:0 1px 0 #0a0b0e,inset 0 0 14px rgba(255,53,79,.6);background:linear-gradient(#4a2130,#241821);}'
+    + '.fp-key b{font-size:17px;font-weight:600;color:#f2f2f2;line-height:1;}'
+    + '.fp-key span{font-size:6.5px;color:rgba(255,255,255,.4);letter-spacing:1px;margin-top:2px;}'
+    + '.fp-key.red b{color:#ff354f;text-shadow:0 0 10px rgba(255,53,79,.8);font-size:14px;letter-spacing:1px;}'
+    + '.fp-key.green b{color:#4dff9f;text-shadow:0 0 10px rgba(77,255,159,.7);font-size:14px;letter-spacing:1px;}'
+    + '.fp-brand{margin-top:14px;font-size:12px;font-weight:700;letter-spacing:4px;color:#ff2440;text-shadow:0 0 12px rgba(255,36,64,.8);}'
+    + '.fp-brand small{display:block;font-size:7px;letter-spacing:3px;color:rgba(255,255,255,.35);margin-top:3px;}'
+
+    /* 翻盖上盖 */
+    + '.fp-phone.open .fp-flip{pointer-events:none;}'
+    + '.fp-flip{position:absolute;left:0;top:0;width:300px;height:195px;transform-origin:center bottom;transform:rotateX(0deg);transition:transform .75s cubic-bezier(.3,.8,.25,1);transform-style:preserve-3d;z-index:6;}'
+    + '.fp-phone.open .fp-flip{transform:rotateX(-158deg);}'
+    + '.fp-flip-face{position:absolute;inset:0;border-radius:20px 20px 6px 6px;background:linear-gradient(160deg,#4d525e 0%,#24262e 55%,#14151b 100%);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;backface-visibility:hidden;}'
+    + '.fp-flip-face .fp-sub{width:210px;height:52px;border-radius:5px;background:linear-gradient(#04130d,#020a07);box-shadow:inset 0 0 0 2px #363b45,inset 0 0 16px rgba(0,255,160,.18);display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:4px;color:#7dffc4;text-shadow:0 0 10px rgba(0,255,160,.6);}'
+    + '.fp-flip-logo{font-size:26px;font-weight:700;letter-spacing:5px;color:#ff2440;text-shadow:0 0 18px rgba(255,36,64,.85);}'
+    + '.fp-flip-logo b{font-size:11px;letter-spacing:2px;vertical-align:super;}'
+    + '.fp-flip-face .fp-cam{position:absolute;right:16px;top:14px;width:7px;height:7px;border-radius:50%;background:#0a0b0e;box-shadow:inset 0 0 0 2px #4a4f5a;}'
+
+    + '#faizOP{position:fixed;inset:0;z-index:99999;background:#000;display:none;align-items:center;justify-content:center;}'
+    + '#faizOP.show{display:flex;}'
+    + '#faizOP video{width:100%;height:100%;object-fit:contain;}'
+    + '#faizOP .fp-skip{position:absolute;right:18px;bottom:22px;padding:7px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-size:12px;letter-spacing:2px;cursor:pointer;}';
+
+    var st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+
+    /* ---------- 结构 ---------- */
+    var launcher = document.createElement('div');
+    launcher.id = 'faizPhoneLauncher';
+    launcher.innerHTML = ''
+    + '<div class="fp-mini"><div class="fp-logo">FAIZ</div><div class="fp-scr"></div><div class="fp-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>'
+    + '<div class="fp-tip">点击打开</div>';
+
+    var overlay = document.createElement('div');
+    overlay.id = 'faizOverlay';
+    overlay.innerHTML = ''
+    + '<div class="fp-phone" id="faizPhone">'
+    +   '<div class="fp-body">'
+    +     '<div class="fp-antenna"></div><div class="fp-hinge"></div>'
+    +     '<div class="fp-screen-wrap"><div class="fp-screen">'
+    +       '<div class="fp-view" id="faizView"></div>'
+    +       '<div class="fp-op" id="faizOpBox"><video id="faizOpVideo" src="' + ASSET.op + '" playsinline></video></div>'
+    +     '</div></div>'
+    +     '<div class="fp-keypad">'
+    +       '<div class="fp-key" data-k="1"><b>1</b><span></span></div>'
+    +       '<div class="fp-key" data-k="2"><b>2</b><span>ABC</span></div>'
+    +       '<div class="fp-key" data-k="3"><b>3</b><span>DEF</span></div>'
+    +       '<div class="fp-key" data-k="4"><b>4</b><span>GHI</span></div>'
+    +       '<div class="fp-key" data-k="5"><b>5</b><span>JKL</span></div>'
+    +       '<div class="fp-key" data-k="6"><b>6</b><span>MNO</span></div>'
+    +       '<div class="fp-key" data-k="7"><b>7</b><span>PQRS</span></div>'
+    +       '<div class="fp-key" data-k="8"><b>8</b><span>TUV</span></div>'
+    +       '<div class="fp-key" data-k="9"><b>9</b><span>WXYZ</span></div>'
+    +       '<div class="fp-key red" data-k="clear"><b>C</b></div>'
+    +       '<div class="fp-key" data-k="0"><b>0</b><span>+</span></div>'
+    +       '<div class="fp-key green" data-k="enter"><b>ENT</b></div>'
+    +     '</div>'
+    +     '<div class="fp-brand">FAIZ<small>PHONE · SB-555 P</small></div>'
+    +   '</div>'
+    +   '<div class="fp-flip"><div class="fp-flip-face"><div class="fp-cam"></div><div class="fp-sub">INCOMING CALL</div><div class="fp-flip-logo">FAIZ<b>555</b></div></div></div>'
+    + '</div>';
+    document.body.appendChild(launcher);
+    document.body.appendChild(overlay);
+
+    var phone = document.getElementById('faizPhone');
+    var view = document.getElementById('faizView');
+    var opBox = document.getElementById('faizOpBox');
+    var opVideo = document.getElementById('faizOpVideo');
+
+    /* ---------- 屏幕渲染 ---------- */
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+    function renderContacts() {
+        var h = '<div class="fp-status"><span>SmartBrain</span><span class="rec">● REC</span><span>12:05</span></div>'
+            + '<div class="fp-title">CONTACTS</div>';
+        CONTACTS.forEach(function (c, i) {
+            h += '<div class="fp-contact" data-i="' + i + '"><div class="fp-ava">' + (c.number ? c.emoji : '<span style="font-size:9px;color:rgba(125,255,196,.55)">--</span>') + '</div>'
+               + '<div class="fp-info"><div class="fp-nm">' + esc(c.name) + '</div><div class="fp-rl">' + esc(c.role) + '</div></div>'
+               + '<div class="fp-num">' + esc(c.number) + '</div></div>';
+        });
+        h += '<div class="fp-hint">↑↓ 滑动浏览 · 点击拨号</div>';
+        view.innerHTML = h;
+        view.scrollTop = 0;
+        Array.prototype.forEach.call(view.querySelectorAll('.fp-contact'), function (el) {
+            el.addEventListener('click', function () {
+                var c = CONTACTS[+el.getAttribute('data-i')];
+                startCall(c);
+            });
+        });
+    }
+
+    function renderDial(title, state, calling) {
+        var isTalk = !calling && /[\u4e00-\u9fa5]/.test(state) && state !== '通话结束';
+        view.innerHTML = '<div class="fp-status"><span>SmartBrain</span><span class="rec">● REC</span><span>12:05</span></div>'
+            + '<div class="fp-title">' + esc(title) + '</div>'
+            + '<div class="fp-dial"><div class="fp-dnum">' + (buffer || '&nbsp;') + '</div>'
+            + (isTalk
+                ? '<div class="fp-dstate talk"><b>' + esc(title) + '：</b>' + esc(state) + '</div>'
+                : '<div class="fp-dstate' + (calling ? ' calling' : '') + '">' + esc(state) + '</div>')
+            + '</div>'
+            + '<div class="fp-hint">' + (isTalk ? 'C 键挂断' : ' ') + '</div>';
+        if (isTalk) view.scrollTop = 0;
+    }
+
+    /* ---------- 按键音阶 ---------- */
+    function pressKey(k) {
+        if (busy) return;
+        if (k === 'clear') {
+            clearError();
+            if (lineTimer) { clearTimeout(lineTimer); lineTimer = null; }   /* ★ 打断台词，直接挂断 */
+            if (busy) { busy = false; buffer = ''; renderDial('CALLING', '通话结束', false); return; }
+            buffer = ''; keyStep = 0;
+            renderContacts();
+            return;
+        }
+        if (k === 'enter') {
+            doEnter();
+            return;
+        }
+        keyStep = Math.min(keyStep + 1, 3);
+        snd('key' + keyStep);
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () { keyStep = 0; resetTimer = null; }, RESET_MS);
+        if (buffer.length < 16) buffer += k;
+        if (view.querySelector('.fp-dial')) renderDial('DIAL', 'INPUT', false);
+    }
+    /*  角色台词表 */
+    var LINES = {
+        '555': [
+            { who: '乾巧',   text: '我没有梦想，', voice: '', ms: 1300 },
+            { who: '乾巧',   text: '但我可以守护别人的梦想。', voice: '', ms: 4000 }
+        ],
+        '0324': [
+            { who: '门矢士', text: '我只是一名路过的假面骑士，', voice: 'assets/audio/decade/dcd02.mp3', ms: 3000 },
+            { who: '门矢士', text: '给我记好了。', voice: 'assets/audio/decade/dcd03.mp3', ms: 1500 }
+        ],
+        '2008': [
+            { who: '红音也', text: '再见咯，少爷。', voice: 'assets/audio/darkkiva/dk01.mp3', ms: 1700 }
+        ],
+        '53': [
+            { who: '未知来电', text: 'So why don not you think about true life？', voice: 'assets/audio/smartbrain/sb01.mp3', ms: 18000 }
+        ]
+    };
+    /* 通用台词 */
+    var DEFAULT_LINE = { who: '未知来电', text: '……（对方没有说话，只传来一阵杂音。）', voice: '', ms: 2200 };
+
+    function sayLine(list, done) {
+        var queue = list.slice();
+        function next() {
+            if (lineTimer) { clearTimeout(lineTimer); lineTimer = null; }
+            if (!queue.length) { done(); return; }
+            var L = queue.shift();
+            renderDial(L.who, L.text, false);
+            var hold = L.ms || 2400;
+if (L.voice) {
+    var a = new Audio(L.voice);
+    a.preload = 'auto';
+    var p = a.play();
+    if (p && p.catch) p.catch(function (e) { console.warn('voice play failed:', L.voice, e); });
+    hold = Math.max(hold, 300);
+}
+
+            lineTimer = setTimeout(next, hold);
+        }
+        next();
+    }
+
+    /* 按号码反查联系人 */
+    function byNumber(code) {
+        for (var i = 0; i < CONTACTS.length; i++) {
+            if (CONTACTS[i].number === code) return CONTACTS[i];
+        }
+        return null;
+    }
+
+    function isValidNumber(code) {
+        return /^[0-9]{0,4}$/.test(code);
+    }
+
+    /* ★ 错误音效 */
+    function showError() {
+        busy = true;
+        snd('error');
+        renderDial('ERROR', '无效号码', false);
+        view.classList.add('fp-error');
+        if (errorTimer) clearTimeout(errorTimer);
+        errorTimer = setTimeout(function () {
+            errorTimer = null;
+            view.classList.remove('fp-error');
+            busy = false;
+            buffer = ''; keyStep = 0;
+            renderContacts();
+        }, ERROR_MS);
+    }
+
+    function clearError() {
+        if (!errorTimer) return;
+        clearTimeout(errorTimer); errorTimer = null;
+        view.classList.remove('fp-error');
+        busy = false;
+    }
+
+    function doEnter() {
+        if (busy) return;   
+        snd('enter');
+        var num = buffer;
+        var code = num.replace(/[^0-9]/g, '');
+        if (code === '555') {
+            busy = true;
+            renderDial('CODE: 555', 'Standing By…', false);
+            setTimeout(function () {
+                playUntilEnd('standby555', function () {
+                    playUntilEnd('henshin', function () { playOP(); });
+                });
+            }, 260);
+        } else if (isValidNumber(code)) {
+            busy = true;
+            renderDial('CALLING', 'CALLING ' + num + ' …', true);
+            setTimeout(function () {
+                playUntilEnd('standby', function () {
+                    /* ★ 待机音响完 → 对应角色说台词 → 说完才挂断 */
+                    var who = byNumber(code);
+                    var lines = (who && LINES[who.number]) || [DEFAULT_LINE];
+                    sayLine(lines, function () {
+                        busy = false; buffer = '';
+                        renderDial('CALLING', '通话结束', false);
+                    });
+                });
+            }, 260);
+        } else {
+            showError();
+        }
+    }
+
+    function startCall(c) {
+        if (busy) return;
+        busy = true;
+        buffer = c.number;
+        renderDial('CALLING', 'CALLING ' + c.name + ' …', true);
+        setTimeout(function () {
+            playUntilEnd('standby', function () {
+                /* ★ 待机音响完 → 该角色说台词 → 说完才挂断 */
+                var lines = LINES[c.number] || [{ who: c.name, text: DEFAULT_LINE.text, voice: '', ms: DEFAULT_LINE.ms }];
+                sayLine(lines, function () {
+                    busy = false;
+                    buffer = '';
+                    renderDial(c.name, '通话结束', false);
+                });
+            });
+        }, 260);
+    }
+
+    /* ---------- 片头 ---------- */
+    function playOP() {
+        opBox.style.display = 'flex';
+        var done = false;
+        function finish() {
+            if (done) return; done = true;
+            opBox.style.display = 'none';
+            try { opVideo.pause(); } catch (e) {}
+            busy = false; buffer = '';
+            renderContacts();
+        }
+        opVideo.currentTime = 0;
+        var p = opVideo.play();
+        if (p && p.catch) p.catch(function () { setTimeout(finish, 1200); });  
+        opVideo.onended = finish;
+        var skip = document.createElement('div');
+        skip.className = 'fp-skip';
+        skip.textContent = 'SKIP';
+        skip.onclick = function (e) { e.stopPropagation(); finish(); };
+        opBox.appendChild(skip);
+        setTimeout(function () { if (opBox.contains(skip)) skip.remove(); }, 60000);
+    }
+
+    /* ---------- 开合盖 ---------- */
+    function openPhone() {
+        opened = true;
+        overlay.classList.add('show');
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                phone.classList.add('open');
+                snd('flipOpen');
+            });
+        });
+        clearError();
+        buffer = ''; keyStep = 0; busy = false;
+        renderContacts();
+    }
+    function closePhone() {
+        if (!opened) return;
+        if (busy) return;             
+        snd('flipClose');
+        phone.classList.remove('open');
+        setTimeout(function () {
+            overlay.classList.remove('show');
+            opened = false;
+        }, 620);
+    }
+
+    /* ---------- 屏幕滑动（触摸 + 滚轮） ---------- */
+    (function enableScroll() {
+        var startY = 0, startTop = 0, dragging = false;
+        view.addEventListener('touchstart', function (e) {
+            if (e.touches.length !== 1) return;
+            startY = e.touches[0].clientY;
+            startTop = view.scrollTop;
+            dragging = true;
+            view.classList.add('fp-scrolling');
+        }, { passive: true });
+        view.addEventListener('touchmove', function (e) {
+            if (!dragging) return;
+            var dy = e.touches[0].clientY - startY;
+            view.scrollTop = startTop - dy;
+            if (view.scrollTop > 4 && view.scrollTop < view.scrollHeight - view.clientHeight - 4) {
+                e.stopPropagation();
+            }
+        }, { passive: true });
+        view.addEventListener('touchend', function () {
+            dragging = false;
+            view.classList.remove('fp-scrolling');
+        }, { passive: true });
+        view.addEventListener('touchcancel', function () {
+            dragging = false;
+            view.classList.remove('fp-scrolling');
+        }, { passive: true });
+        view.addEventListener('wheel', function (e) {
+            view.scrollTop += e.deltaY;
+            e.stopPropagation();
+            e.preventDefault();
+        }, { passive: false });
+    })();
+
+    /* 键盘事件 */
+    Array.prototype.forEach.call(phone.querySelectorAll('.fp-key'), function (el) {
+        el.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var k = el.getAttribute('data-k');
+            el.classList.add('press');
+            setTimeout(function () { el.classList.remove('press'); }, 160);
+            pressKey(k);
+        });
+    });
+    /* 点机身空白处（非屏幕）合盖 */
+    phone.querySelector('.fp-body').addEventListener('click', function (e) {
+        if (e.target.closest('.fp-screen-wrap') || e.target.closest('.fp-keypad')) return;
+        closePhone();
+    });
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closePhone(); });
+    document.addEventListener('keydown', function (e) {
+        if (!opened) return;
+        if (e.key === 'Escape') closePhone();
+        else if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+        else if (e.key === 'Enter') pressKey('enter');
+        else if (e.key === 'Backspace') pressKey('clear');
+    });
+
+    /* ---------- 左下角手机 ---------- */
+    launcher.addEventListener('click', function (e) {
+        e.stopPropagation();
+        launcher.classList.remove('show');
+        setTimeout(openPhone, 120);
+    });
+
+    function showLauncher() {
+        launcher.classList.add('show');
+        setTimeout(function () {
+            if (launcher.classList.contains('show')) launcher.classList.remove('show');
+        }, 6000);
+    }
+
+    /* ---------- 拦截「陈学锦的档案」点击，统计连击 ---------- */
+    function hookArchiveIcon() {
+        var icons = document.querySelectorAll('#desktopIcons .desktop-icon');
+        for (var i = 0; i < icons.length; i++) {
+            var el = icons[i];
+            var label = (el.querySelector('.icon-label') || {}).textContent || '';
+            if (label.indexOf('陈学锦') < 0) continue;
+            if (el.getAttribute('data-faiz-hook')) return;
+            el.setAttribute('data-faiz-hook', '1');
+            el.addEventListener('click', function () {
+                var now = Date.now();
+                tapTimes = tapTimes.filter(function (t) { return now - t < TAP_WINDOW; });
+                tapTimes.push(now);
+                if (tapTimes.length >= TAP_LIMIT) {
+                    tapTimes = [];
+                    setTimeout(showLauncher, 420);
+                }
+            }, true);   
+            return;
+        }
+    }
+    hookArchiveIcon();
+    setTimeout(hookArchiveIcon, 1500);
+    setTimeout(hookArchiveIcon, 4000);
+    var mo = new MutationObserver(function () { hookArchiveIcon(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { mo.disconnect(); }, 15000);
+})();
+
+</script>
 </body>
 </html>
