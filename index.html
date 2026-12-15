@@ -4489,7 +4489,7 @@ if (Object.prototype.toString.call(ARCHIVE_LIST) === '[object Array]') {
   ARCHIVE_LIST = __m;
 }
 function keysOf(){ var a=[]; for (var k in ARCHIVE_LIST){ if (ARCHIVE_LIST.hasOwnProperty(k)) a.push(k); } return a; }
-/* 取档案：先按密码精确取，取不到再遍历比对（兼容大小写/形近字） */
+
 function getArchiveByCode(inputCode) {
   var v = norm(inputCode);
   if (ARCHIVE_LIST[inputCode]) return ARCHIVE_LIST[inputCode];
