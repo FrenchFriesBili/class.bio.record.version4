@@ -4449,5 +4449,604 @@ if (L.voice) {
 })();
 
 </script>
+
+<script>
+/* ===== SECRET VAULT 隐藏档案模块：独立 IIFE，与时间彩蛋零耦合 ===== */
+
+/* ============================================================================
+ * ★★★★★ 隐藏档案模块（SECRET VAULT）—— 完全独立，零耦合 ★★★★★
+ * ----------------------------------------------------------------------------
+
+(function SECRET_VAULT() {
+'use strict';
+
+var ARCHIVE_LIST = {
+  '110701': {
+    title: '隐藏档案',
+    icon:  '🐼',
+    name:  '大熊猫',
+    media: 'assets/img/mmexport1795009941004.jpg',
+    desc:  '别的熊猫脑袋圆圆的，可这只小熊猫不一样。他肤色黑黑的，头顶尖尖的，好多同学都说他的头顶像钻头。',
+    hobby: '三角洲'
+  },
+
+  '130508': {
+    title: '隐藏档案',
+    icon:  '🗝',
+    name:  '张馨怡',
+    media: 'assets/img/mmexport1797254365616.jpg',
+    desc:  '内向',
+    hobby: '第五人格'
+  },
+}
+
+if (Object.prototype.toString.call(ARCHIVE_LIST) === '[object Array]') {
+  var __m = {};
+  for (var __i = 0; __i < ARCHIVE_LIST.length; __i++) {
+    var __it = ARCHIVE_LIST[__i];
+    if (__it && __it.code) __m[__it.code] = __it;
+  }
+  ARCHIVE_LIST = __m;
+}
+function keysOf(){ var a=[]; for (var k in ARCHIVE_LIST){ if (ARCHIVE_LIST.hasOwnProperty(k)) a.push(k); } return a; }
+/* 取档案：先按密码精确取，取不到再遍历比对（兼容大小写/形近字） */
+function getArchiveByCode(inputCode) {
+  var v = norm(inputCode);
+  if (ARCHIVE_LIST[inputCode]) return ARCHIVE_LIST[inputCode];
+  for (var k in ARCHIVE_LIST) {
+    if (ARCHIVE_LIST.hasOwnProperty(k) && norm(k) === v) return ARCHIVE_LIST[k];
+  }
+  return null;
+}
+
+/* ★★★ ② 电脑端依次按什么唤出输入窗 ★★★ */
+var WAKE_SEQ = 'HIDE';
+/* ★★★ ③ 手机长按标题时长（毫秒）★★★ */
+var LONG_PRESS_MS = 450;
+/* ★★★ ④ 调试开关：定稿改 false ★★★ */
+var DEBUG = true;
+
+/* ===== 以下为内部实现，一般不用动 ===== */
+var OVERLAY_ID = 'secretVaultOverlay';
+var WIN_ID     = 'secretVaultWin';
+var seqBuf = '', seqTimer = null;
+var lpTimer = null, lpStart = null, lpMoved = 0, lpActive = false, touchUsed = false;
+var gateOpen = false, winSeq = 0;
+
+/* ---------- 工具 ---------- */
+function norm(s) {
+  if (!s) return '';
+  s = String(s).toLowerCase();
+  s = s.replace(/[\s\-_.,，。、:;：;!！?？'"“”‘’()（）\[\]【】{}<>《》/\\|@#$%^&*+=~`]+/g, '');
+  /* 形近字/视觉误认纠正 */
+  s = s.replace(/0/g, 'o').replace(/1/g, 'i').replace(/5/g, 's').replace(/8/g, 'b');
+  return s;
+}
+function log() {
+  if (!DEBUG) return;
+  try { console.log.apply(console, ['[隐藏档案]'].concat([].slice.call(arguments))); } catch (e) {}
+}
+function h(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+/* ---------- 档案内容 HTML ---------- */
+function iconSVG(){
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90">' +
+    '<rect width="120" height="90" fill="%23eceff3"/>' +
+    '<g fill="none" stroke="%23b8c0cc" stroke-width="3">' +
+    '<rect x="14" y="20" width="92" height="62" rx="6"/>' +
+    '<circle cx="40" cy="42" r="7"/>' +
+    '<path d="M20 72 L48 48 L68 64 L84 54 L100 72 Z"/>' +
+    '</g></svg>');
+}
+var imgSeq=0; var IMG_RETRY={};
+var IMG_FIELD = ['media','img','image','photo','pic','src','cover'];
+/* 兼容四种写法：字符串 / {type,src} / [{type,src}] / {url} */
+function normalizeMedia(p){
+  var raw=null;
+  for (var i=0;i<IMG_FIELD.length;i++){ if (p[IMG_FIELD[i]]) { raw=p[IMG_FIELD[i]]; break; } }
+  if (!raw) return {imgs:[],video:''};
+  if (typeof raw==='string') return {imgs:[raw],video:''};
+  if (Array.isArray(raw)){
+    var imgs=[],v='';
+    for (var j=0;j<raw.length;j++){
+      var it=raw[j];
+      if (!it) continue;
+      if (typeof it==='string'){ imgs.push(it); continue; }
+      if (it.type==='video'&&it.src&&!v) v=it.src;
+      else if (it.src) imgs.push(it.src);
+    }
+    return {imgs:imgs,video:v};
+  }
+  if (raw.type==='video') return {imgs:[],video:raw.src||''};
+  if (raw.src) return {imgs:[raw.src],video:''};
+  if (raw.url) return {imgs:[raw.url],video:''};
+  return {imgs:[],video:''};
+}
+/* 路径兜底：相对路径在预览面板/子目录里解析不到时逐级回退 */
+function imgTag(src,cls){
+  var u=String(src==null?'':src).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+  var alts=[u];
+  if (/^assets\//i.test(u)) alts.push('./'+u,'../'+u,'/'+u);
+  if (/^\.\//.test(u)) alts.push(u.slice(2));
+  var seen={},list=[];
+  for (var i=0;i<alts.length;i++){ if(!seen[alts[i]]){ seen[alts[i]]=1; list.push(alts[i]); } }
+  var ph=iconSVG();
+  var payload=JSON.stringify({fb:list,i:0,ph:ph});
+  var id='vi'+(++imgSeq);
+  IMG_RETRY[id]=payload;
+  return '<img class="'+cls+'" id="'+id+'" src="'+list[0]+'" alt="" data-vault-img="'+id+'">';
+}
+/* 图片回退：不写内联 onerror，避免引号转义问题；用委托统一处理 */
+function onImgError(e){
+  var t=e.target;
+  if(!t||t.nodeName!=='IMG') return;
+  var id=t.getAttribute('data-vault-img');
+  if(!id||!IMG_RETRY[id]) return;
+  var st=IMG_RETRY[id];
+  if (st.i < st.fb.length-1) { st.i++; t.src=st.fb[st.i]; }
+  else { t.onerror=null; t.src=st.ph; t.classList.add('vault-img-ph'); }
+}
+function bindImgFallback(root){
+  if(!root||root.__vaultImgBound) return;
+  root.__vaultImgBound=1;
+  root.addEventListener('error',onImgError,true);
+}
+function buildHTML(p) {
+  var m = normalizeMedia(p), body = '';
+  if (m.imgs.length) {
+    if (m.imgs.length === 1) {
+      body += '<div class="vault-media">' + imgTag(m.imgs[0],'vault-img') + '</div>';
+    } else {
+      var tr = '';
+      for (var i=0;i<m.imgs.length;i++) tr += imgTag(m.imgs[i],'vault-slide');
+      var dots = '';
+      for (var k=0;k<m.imgs.length;k++) dots += '<i class="'+(k===0?'on':'')+'"></i>';
+      body += '<div class="vault-slider" data-vault-slider>' +
+              '<div class="vault-track">' + tr + '</div>' +
+              '<button class="vault-arrow va-prev" type="button" aria-label="上一张">‹</button>' +
+              '<button class="vault-arrow va-next" type="button" aria-label="下一张">›</button>' +
+              '<div class="vault-sdots">' + dots + '</div></div>';
+    }
+  }
+  if (m.video) {
+    body += '<video class="vault-video" src="' + h(m.video) + '" controls playsinline preload="metadata"></video>';
+  }
+  return '<div class="vault-body">' + body +
+         '<p class="vault-line"><span class="vault-k">姓名</span><span class="vault-v">' + h(p.name) + '</span></p>' +
+         '<p class="vault-line"><span class="vault-k">介绍</span><span class="vault-v">' + h(p.desc == null ? p.intro : p.desc) + '</span></p>' +
+         '<p class="vault-line"><span class="vault-k">爱好</span><span class="vault-v">' + h(p.hobby) + '</span></p>' +
+         '</div>';
+}
+/* 滑块交互（自建节点，不碰桌面任何全局事件） */
+function bindSlider(root){
+  if(!root) return;
+  var sl=root.querySelector('[data-vault-slider]');
+  if(!sl) return;
+  var track=sl.querySelector('.vault-track'), slides=sl.querySelectorAll('.vault-slide');
+  if(!track||!slides.length) return;
+  var idx=0,n=slides.length;
+  var dots=sl.querySelectorAll('.vault-sdots i');
+  function go(i){
+    idx=(i+n)%n;
+    track.style.transform='translateX('+(-idx*100)+'%)';
+    for(var d=0;d<dots.length;d++) dots[d].className=(d===idx?'on':'');
+  }
+  var pn=sl.querySelector('.va-prev'), nx=sl.querySelector('.va-next');
+  if(pn) pn.onclick=function(e){e.stopPropagation();go(idx-1);};
+  if(nx) nx.onclick=function(e){e.stopPropagation();go(idx+1);};
+  for(var j=0;j<dots.length;j++){(function(j){dots[j].onclick=function(e){e.stopPropagation();go(j);};})(j);}
+  var x0=null,y0=null;
+  sl.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+  sl.addEventListener('touchend',function(e){
+    if(x0===null) return;
+    var dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0;
+    if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)) go(idx+(dx<0?1:-1));
+    x0=null;y0=null;
+  },{passive:true});
+  go(0);
+}
+/* =========================================================
+ * 输入窗（独立弹窗，不借用页面搜索框、不占桌面事件）
+ * ======================================================= */
+function ensureGate() {
+  var ov = document.getElementById(OVERLAY_ID);
+  if (ov) return ov;
+  ov = document.createElement('div');
+  ov.id = OVERLAY_ID;
+  ov.innerHTML =
+    '<div class="vault-card" role="dialog" aria-modal="true">' +
+      '<button class="vault-x" type="button" aria-label="关闭">✕</button>' +
+      '<div class="vault-head">' +
+        '<div class="vault-lock">🔒</div>' +
+        '<div class="vault-tt">秘密通道</div>' +
+        '<div class="vault-sub">ENTER ACCESS KEY</div>' +
+      '</div>' +
+      '<div class="vault-dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<input class="vault-input" type="text" inputmode="text" autocomplete="off" ' +
+             'autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="输入密钥">' +
+      '<div class="vault-tip">按解锁或回车确认</div>' +
+      '<div class="vault-btns">' +
+        '<button class="vault-ok" type="button">解 锁</button>' +
+        '<button class="vault-back" type="button">返回桌面</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(ov);
+  injectCSS();
+
+  var card  = ov.querySelector('.vault-card');
+  var input = ov.querySelector('.vault-input');
+  var dots  = ov.querySelectorAll('.vault-dots i');
+
+  /* 关闭：只走这里。✕ / 返回 /  Esc —— 不经任何桌面逻辑 */
+  function close() {
+    gateOpen = false;
+    ov.classList.remove('show');
+    try { input.blur(); } catch (e) {}
+    log('输入窗已关闭');
+  }
+  ov.querySelector('.vault-x').onclick = close;
+  ov.querySelector('.vault-back').onclick = close;
+  /* 手机：页面 touch-action:none 会吞 click，补 touchend 兜底 */
+  ['vault-x', 'vault-back'].forEach(function (cls) {
+    var b = ov.querySelector('.' + cls);
+    b.addEventListener('touchend', function (e) {
+      e.preventDefault(); e.stopPropagation(); close();
+    }, { passive: false });
+  });
+  /* Esc（键盘路径，与桌面彩蛋无关） */
+  ov._keyHandler = function (e) { if (e.key === 'Escape' && gateOpen) { e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', ov._keyHandler, true);
+  /* 点卡片外部不关闭（防误触），但阻止事件冒泡到 #desktop 以免触发时间彩蛋 */
+  ov.addEventListener('click', function (e) { e.stopPropagation(); });
+  ov.addEventListener('touchend', function (e) {
+    if (e.target === ov) { e.preventDefault(); e.stopPropagation(); }
+  }, { passive: false });
+  card.addEventListener('click', function (e) { e.stopPropagation(); });
+
+  /* 输入反馈 */
+  input.addEventListener('input', function () {
+    var v = norm(input.value);
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < v.length);
+  });
+  function tryUnlock() {
+    var raw = input.value;
+    var v = norm(raw);
+    var hit = getArchiveByCode(raw);
+    if (hit) {
+      log('✓ 密码正确，关闭输入窗并打开档案：', raw);
+      close();
+      setTimeout(function () { reveal(hit); }, 220);
+      return;
+    }
+    log('✗ 密码错误', JSON.stringify(raw), '→', v);
+    shake();
+  }
+  ov.querySelector('.vault-ok').onclick = function (e) { e.stopPropagation(); tryUnlock(); };
+  ov.querySelector('.vault-ok').addEventListener('touchend', function (e) {
+    e.preventDefault(); e.stopPropagation(); tryUnlock();
+  }, { passive: false });
+  input.addEventListener('keydown', function (e) {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); }
+  });
+  ov._tryUnlock = tryUnlock;
+  return ov;
+}
+
+/* 输错：整卡左右抖动 + 圆点清空 */
+function shake() {
+  var ov = document.getElementById(OVERLAY_ID);
+  if (!ov) return;
+  var card = ov.querySelector('.vault-card');
+  var input = ov.querySelector('.vault-input');
+  var dots = ov.querySelectorAll('.vault-dots i');
+  card.classList.remove('shake');
+  void card.offsetWidth;          /* 强制重排，允许连续抖动 */
+  card.classList.add('shake');
+  input.value = '';
+  for (var i = 0; i < dots.length; i++) dots[i].classList.remove('on');
+  if (DEBUG) {
+    input.setAttribute('placeholder', '已登记 ' + keysOf().length + ' 条密钥');
+  }
+  try { navigator.vibrate && navigator.vibrate([18, 40, 18]); } catch (e) {}
+}
+
+function openGate() {
+  var ov = ensureGate();
+  if (gateOpen) return;
+  gateOpen = true;
+  ov.classList.add('show');
+  var input = ov.querySelector('.vault-input');
+  input.value = '';
+  var dots = ov.querySelectorAll('.vault-dots i');
+  for (var i = 0; i < dots.length; i++) dots[i].classList.remove('on');
+  setTimeout(function () { try { input.focus(); } catch (e) {} }, 120);
+  log('输入窗已打开');
+}
+
+/* =========================================================
+ * 档案窗（自建节点，不走 StageManager，避免窗口 id 复用吃掉内容）
+ * ======================================================= */
+function reveal(p) {
+  if (!p) return;
+  var selfWin = null;
+  try {
+    var key = 'vault_' + p.code + '_' + (++winSeq);
+    var w = document.createElement('div');
+    w.className = 'sm-window open vault-win';
+    w.id = WIN_ID;
+    w.setAttribute('data-vault', '1');
+    w.style.cssText = 'position:fixed;z-index:99990;display:flex;flex-direction:column;' +
+                      'background:rgba(30,40,65,.82);backdrop-filter:blur(30px);' +
+                      '-webkit-backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.2);' +
+                      'border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6)';
+    w.innerHTML =
+      '<div class="sm-titlebar" style="cursor:default">' +
+        '<div class="sm-traffic">' +
+          '<button class="sm-dot close"  type="button" title="关闭"></button>' +
+          '<button class="sm-dot minimize" type="button" title="收起"></button>' +
+          '<button class="sm-dot maximize" type="button" title="全屏"></button>' +
+        '</div>' +
+        '<div class="sm-title-text">' + h(p.icon || '🔒') + ' ' + h(p.title || '隐藏档案') + '</div>' +
+      '</div>' +
+      '<div class="sm-content" style="overflow-y:auto">' + buildHTML(p) + '</div>';
+    (document.getElementById('desktop') || document.body).appendChild(w);
+    selfWin = w;
+    layout(w);
+    bindSlider(w);
+    bindImgFallback(w);
+    var closeBtn = w.querySelector('.sm-dot.close');
+    var doClose = function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } w.remove(); };
+    closeBtn.onclick = doClose;
+    closeBtn.addEventListener('touchend', doClose, { passive: false });
+    w.querySelector('.sm-dot.minimize').onclick = function (e) { e.stopPropagation(); w.style.display = 'none'; };
+    var fs = false;
+    w.querySelector('.sm-dot.maximize').onclick = function (e) {
+      e.stopPropagation();
+      fs = !fs;
+      w.classList.toggle('fullscreen', fs);
+      if (fs) { w.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column'; }
+      else { w.style.cssText = 'position:fixed;z-index:99990;display:flex;flex-direction:column'; layout(w); }
+    };
+    log('✓ 档案窗已挂载 key=', key);
+  } catch (e) {
+    log('自建窗失败，走兜底弹层', e);
+    fallback(buildHTML(p), p);
+  }
+  return selfWin;
+}
+
+/* 窄屏强制全屏铺开（否则会被算到屏幕外/压在标题下看不见）；宽屏居中 */
+function layout(w) {
+  var narrow = window.innerWidth <= 600;
+  if (narrow) {
+    w.style.left = '0'; w.style.top = '0';
+    w.style.width = '100vw'; w.style.height = '100vh';
+    w.style.borderRadius = '0';
+  } else {
+    var ww = Math.min(460, window.innerWidth - 40);
+    var wh = Math.min(560, window.innerHeight - 80);
+    w.style.width = ww + 'px'; w.style.height = wh + 'px';
+    w.style.left = Math.max(20, (window.innerWidth - ww) / 2) + 'px';
+    w.style.top  = Math.max(50, (window.innerHeight - wh) / 2) + 'px';
+  }
+}
+
+/* 终极兜底：连自建都失败时的全屏卡片 */
+function fallback(html, p) {
+  var old = document.getElementById('vaultFallback');
+  if (old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'vaultFallback';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(6,10,20,.72);' +
+                    'display:flex;align-items:center;justify-content:center;padding:22px';
+  d.innerHTML = '<div style="width:100%;max-width:420px;max-height:82vh;overflow:auto;' +
+    'background:rgba(30,40,65,.95);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:16px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+    '<b>' + h((p && p.icon || '🔒') + ' ' + (p && p.title || '隐藏档案')) + '</b>' +
+    '<button type="button" data-x="1" style="background:none;border:none;font-size:20px;cursor:pointer;color:#fff">✕</button>' +
+    '</div>' + html + '</div>';
+  document.body.appendChild(d);
+  var x = d.querySelector('[data-x]');
+  x.onclick = function () { d.remove(); };
+  x.addEventListener('touchend', function (e) { e.preventDefault(); d.remove(); }, { passive: false });
+}
+
+/* =========================================================
+ * 触发路径 ①：长按左上角标题
+ *  —— 不绑 #statusTitle（父级 .status-bar 是 pointer-events:none，
+ *     iOS 下子级即使 auto 也收不到触摸），改在 document 上做坐标命中
+ * ======================================================= */
+function titleRect() {
+  var t = document.getElementById('statusTitle') || document.querySelector('.status-bar');
+  if (!t) return null;
+  var r = t.getBoundingClientRect();
+  return { l: r.left - 6, t: r.top - 4, r: r.right + 6, b: r.bottom + 4 };
+}
+function hitTitle(x, y) {
+  var r = titleRect();
+  if (!r) return false;
+  return x >= r.l && x <= r.r && y >= r.t && y <= r.b;
+}
+function lpStartAt(x, y) {
+  if (gateOpen) return;
+  if (!hitTitle(x, y)) return;
+  lpActive = true; lpMoved = 0; lpStart = { x: x, y: y };
+  try { markTitle(true); } catch (e) {}
+  clearTimeout(lpTimer);
+  lpTimer = setTimeout(function () {
+    lpActive = false; markTitle(false);
+    if (gateOpen) return;
+    log('长按命中 → 打开输入窗');
+    openGate();
+  }, LONG_PRESS_MS);
+}
+function lpMove(x, y) {
+  if (!lpActive || !lpStart) return;
+  var d = Math.max(Math.abs(x - lpStart.x), Math.abs(y - lpStart.y));
+  if (d > lpMoved) lpMoved = d;
+  if (lpMoved > 14) lpCancel();      /* 横竖都判，阈值放宽 */
+}
+function lpCancel() {
+  lpActive = false; lpStart = null; lpMoved = 0;
+  clearTimeout(lpTimer);
+  try { markTitle(false); } catch (e) {}
+}
+function markTitle(on) {
+  var t = document.getElementById('statusTitle');
+  if (t) t.style.background = on ? 'rgba(90,180,255,.28)' : '';
+}
+/* 手机：只走 touch，避免浏览器合成的 mousedown 开出第二个计时器 */
+document.addEventListener('touchstart', function (e) {
+  touchUsed = true;
+  var t = e.touches && e.touches[0];
+  if (t) lpStartAt(t.clientX, t.clientY);
+}, { passive: true });
+document.addEventListener('touchmove', function (e) {
+  var t = e.touches && e.touches[0];
+  if (t) lpMove(t.clientX, t.clientY);
+}, { passive: true });
+document.addEventListener('touchend', function () { lpCancel(); }, { passive: true });
+/* 微信/安卓会半路发 touchcancel，延迟一点再取消，避免误杀 */
+document.addEventListener('touchcancel', function () {
+  setTimeout(lpCancel, 120);
+}, { passive: true });
+/* 桌面：只在没碰过屏幕时才绑鼠标 */
+document.addEventListener('mousedown', function (e) {
+  if (touchUsed) return;
+  lpStartAt(e.clientX, e.clientY);
+});
+document.addEventListener('mousemove', function (e) { if (!touchUsed) lpMove(e.clientX, e.clientY); });
+document.addEventListener('mouseup', function () { if (!touchUsed) lpCancel(); });
+
+/* =========================================================
+ * 触发路径 ②：电脑依次按 WAKE_SEQ
+ *   —— 用 capture 阶段 + 只在输入窗未开且焦点不在输入框时吃键，
+ *      不 stopPropagation，不影响页面其它键盘逻辑
+ * ======================================================= */
+document.addEventListener('keydown', function (e) {
+  if (gateOpen) return;
+  var a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if (a && a.isContentEditable) return;
+  var k = (e.key || '').length === 1 ? e.key.toLowerCase() : '';
+  if (!k) return;
+  seqBuf = (seqBuf + k).slice(-WAKE_SEQ.length);
+  clearTimeout(seqTimer);
+  seqTimer = setTimeout(function () { seqBuf = ''; }, 1200);
+  if (seqBuf === norm(WAKE_SEQ)) {
+    seqBuf = '';
+    log('键盘序列命中 → 打开输入窗');
+    openGate();
+  }
+}, true);
+
+/* 窗口尺寸变化时重排档案窗 */
+window.addEventListener('resize', function () {
+  var w = document.getElementById(WIN_ID);
+  if (w && !w.classList.contains('fullscreen')) layout(w);
+});
+
+/* ---------- 对外调试接口（仅两个） ---------- */
+window.__unlockSecretArchive = function (code) {
+  var c = norm(code);
+  var __hit = getArchiveByCode(c);
+  if (__hit) { reveal(__hit); return true; }
+  log('__unlockSecretArchive: 无此密钥', code);
+  return false;
+};
+window.__secretDiag = function () {
+  var t = titleRect();
+  var hit = document.elementFromPoint(window.innerWidth / 2, 18);
+  console.log('%c[隐藏档案] 诊断', 'color:#5af;font-weight:700');
+  console.log('已登记密钥：', keysOf().join(' | '));
+  console.log('标题矩形：', t);
+  console.log('标题中心最上层元素：', hit ? (hit.id || hit.className || hit.tagName) : 'null');
+  console.log('DEBUG：', DEBUG, ' 长按阈值：', LONG_PRESS_MS, ' 键盘序列：', WAKE_SEQ);
+  console.log('输入窗已存在：', !!document.getElementById(OVERLAY_ID), ' 当前开启：', gateOpen);
+  return true;
+};
+log('模块已加载，密钥条数', keysOf().length);
+
+/* =========================================================
+ * 本模块样式（全部 .vault-* 前缀，不污染全局、不改彩蛋样式）
+ * ======================================================= */
+function injectCSS() {
+  if (document.getElementById('vaultCSS')) return;
+  var s = document.createElement('style');
+  s.id = 'vaultCSS';
+  s.textContent =
+/* 弹窗层：轻遮罩，不做全屏模糊，桌面仍可见 */
+'#secretVaultOverlay{position:fixed;inset:0;z-index:99980;display:none;' +
+'align-items:center;justify-content:center;background:rgba(6,10,20,.38);}' +
+'#secretVaultOverlay.show{display:flex;animation:vaultFade .2s ease}' +
+'@keyframes vaultFade{from{opacity:0}to{opacity:1}}' +
+'#secretVaultOverlay .vault-card{position:relative;width:290px;max-width:calc(100vw - 40px);' +
+'background:rgba(28,38,62,.94);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);' +
+'border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:22px 20px 18px;' +
+'box-shadow:0 24px 70px rgba(0,0,0,.6);animation:vaultPop .26s cubic-bezier(.22,.61,.36,1);' +
+'touch-action:auto}' +
+'@keyframes vaultPop{from{opacity:0;transform:scale(.86) translateY(18px)}to{opacity:1;transform:none}}' +
+'#secretVaultOverlay .vault-card.shake{animation:vaultShake .42s cubic-bezier(.36,.07,.19,.97)}' +
+'@keyframes vaultShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}' +
+'30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}' +
+'#secretVaultOverlay .vault-x{position:absolute;top:8px;right:8px;width:40px;height:40px;' +
+'border:none;background:none;color:rgba(255,255,255,.55);font-size:17px;cursor:pointer;' +
+'border-radius:50%;display:flex;align-items:center;justify-content:center}' +
+'#secretVaultOverlay .vault-x:active{background:rgba(255,255,255,.12)}' +
+'#secretVaultOverlay .vault-head{text-align:center;margin-bottom:14px}' +
+'#secretVaultOverlay .vault-lock{font-size:26px;line-height:1}' +
+'#secretVaultOverlay .vault-tt{font-size:15px;font-weight:700;letter-spacing:2px;margin-top:4px}' +
+'#secretVaultOverlay .vault-sub{font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-top:3px}' +
+'#secretVaultOverlay .vault-dots{display:flex;justify-content:center;gap:7px;margin-bottom:12px}' +
+'#secretVaultOverlay .vault-dots i{width:7px;height:7px;border-radius:50%;' +
+'background:rgba(255,255,255,.22);transition:background .18s,transform .18s}' +
+'#secretVaultOverlay .vault-dots i.on{background:#fff;transform:scale(1.35)}' +
+'#secretVaultOverlay .vault-input{width:100%;text-align:center;font-size:19px;letter-spacing:7px;' +
+'text-transform:uppercase;padding:9px 10px;border-radius:11px;color:#fff;' +
+'background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.2);outline:none;' +
+'font-family:Poppins,sans-serif}' +
+'#secretVaultOverlay .vault-input:focus{border-color:rgba(90,180,255,.7)}' +
+'#secretVaultOverlay .vault-tip{font-size:10px;color:rgba(255,255,255,.38);' +
+'text-align:center;margin:9px 0 13px;letter-spacing:1px}' +
+'#secretVaultOverlay .vault-btns{display:flex;flex-direction:column;gap:8px}' +
+'#secretVaultOverlay .vault-ok{width:100%;padding:10px;border:none;border-radius:10px;' +
+'background:linear-gradient(135deg,#0a84ff,#0060df);color:#fff;font-size:13px;' +
+'font-weight:700;letter-spacing:4px;cursor:pointer;font-family:Poppins,sans-serif}' +
+'#secretVaultOverlay .vault-ok:active{transform:scale(.97)}' +
+'#secretVaultOverlay .vault-back{width:100%;padding:8px;border:1px solid rgba(255,255,255,.16);' +
+'border-radius:10px;background:none;color:rgba(255,255,255,.55);font-size:11px;' +
+'letter-spacing:3px;cursor:pointer;font-family:Poppins,sans-serif}' +
+/* 档案窗内容 */
+'.vault-body{padding:2px}' +
+'.vault-body .vault-img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;' +
+'margin:0 auto 14px;display:block;background:rgba(0,0,0,.25)}' +
+'.vault-body .vault-img.vault-img-ph{max-height:120px;opacity:.75}' +
+'.vault-body .vault-media,.vault-body .vault-slider{position:relative;margin:0 auto 14px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.25)}' +
+'.vault-body .vault-track{display:flex;transition:transform .32s cubic-bezier(.22,.61,.36,1);will-change:transform}' +
+'.vault-body .vault-slide{flex:0 0 100%;width:100%;max-height:300px;object-fit:contain;display:block}' +
+'.vault-body .vault-arrow{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,30,50,.6);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6}' +
+'.vault-body .va-prev{left:6px}.vault-body .va-next{right:6px}' +
+'.vault-body .vault-sdots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}' +
+'.vault-body .vault-sdots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);pointer-events:auto;cursor:pointer}' +
+'.vault-body .vault-sdots i.on{background:#fff;transform:scale(1.3)}' +
+'.vault-body .vault-video{width:100%;border-radius:12px;margin:0 auto 14px;display:block}' +
+'.vault-body .vault-line{display:flex;gap:10px;padding:9px 0;' +
+'border-bottom:1px solid rgba(255,255,255,.08);font-size:14px;line-height:1.6}' +
+'.vault-body .vault-k{flex:0 0 46px;color:rgba(255,255,255,.45);letter-spacing:1px}' +
+'.vault-body .vault-v{flex:1;color:rgba(255,255,255,.92);word-break:break-word}' +
+'.vault-win .sm-titlebar{cursor:default}' +
+'@media (max-width:600px){.vault-win .sm-titlebar .sm-dot{width:16px;height:16px}}';
+  document.head.appendChild(s);
+}
+
+})();
+
+</script>
 </body>
 </html>
