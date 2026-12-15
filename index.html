@@ -973,7 +973,36 @@
             object-fit: cover;
         }
 
-
+        /* ============================================================
+           时钟彩蛋 (Clock Easter Egg)
+           ============================================================ */
+        #clockEggVideoContainer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 60001;
+            background: #000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+        #clockEggVideoContainer.show {
+            display: flex;
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #clockEggVideoContainer video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        #clock.frozen {
+            color: #ffd25a;
+            text-shadow: 0 0 10px rgba(255, 210, 90, 0.7);
+        }
 
         #crackHint {
             position: fixed;
@@ -1833,6 +1862,12 @@
             </video>
         </div>
 
+        <!-- 时钟彩蛋视频 -->
+        <div id="clockEggVideoContainer">
+            <video id="clockEggVideo" playsinline>
+                <source src="assets/video/Zi-O OP.mp4" type="video/mp4">
+            </video>
+        </div>
 
         <!-- ★ DenLiner 高铁彩蛋层 -->
         <div id="denliner-layer">
@@ -1973,15 +2008,78 @@
             }, 750);
         }
 
-        // ===== 时钟 =====
-        var clockEl = document.getElementById('clock');
+        // ===== 时钟 + 时钟彩蛋 =====
+        var CLOCK_EGG_FROZEN_DATE = '2018/09/02';
+
+        var clockEl       = document.getElementById('clock');
+        var clockVideoBox = document.getElementById('clockEggVideoContainer');
+        var clockVideoEl  = document.getElementById('clockEggVideo');
+        var desktopEl4Clock = document.getElementById('desktop');
+        var clockFrozen   = false;
+        var clockPlayed   = false;
+
         function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
         function tickClock() {
+            if (clockFrozen) return;
             var d = new Date();
-            clockEl.textContent = d.getFullYear() + '/' + pad2(d.getMonth()+1) + '/' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+            clockEl.textContent =
+                d.getFullYear() + '/' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) +
+                ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
         }
-tickClock();
+        tickClock();
         setInterval(tickClock, 10000);
+
+function triggerClockEgg() {
+    if (clockPlayed) return;
+    if (!clockFrozen) {
+        clockFrozen = true;
+        clockEl.textContent = CLOCK_EGG_FROZEN_DATE;
+        clockEl.classList.add('frozen');
+    } else {
+        clockPlayed = true;
+        clockVideoEl.load();
+        clockVideoBox.classList.add('show');
+        var p = clockVideoEl.play();
+        if (p && typeof p.then === 'function') {
+            p.then(function() {}, function() {
+                clockVideoEl.muted = true;
+                clockVideoEl.play();
+            });
+        }
+        clockVideoEl.onended = function() {
+            clockVideoBox.classList.remove('show');
+        };
+    }
+}
+
+
+        function onDesktopBlank(e) {
+            var t = e.target;
+            // 滑动 Dock 期间不算点击
+            if (window.__isSliding || (window.__slideMoved >= 40)) return;
+            if (t && typeof t.closest === 'function' &&
+                t.closest('.sm-window, .desktop-icon, .desktop-icons, .sm-dock, .status-bar, .minimized-manager, .minimized-toggle, .minimized-bar')) {
+                return;
+            }
+            while (t && t !== document.body) {
+                if (t.id === 'desktop') { triggerClockEgg(); return; }
+                t = t.parentNode;
+            }
+        }
+        desktopEl4Clock.addEventListener('click', onDesktopBlank);
+        desktopEl4Clock.addEventListener('touchend', function(e) {
+            if (window.__isSliding || (window.__slideMoved >= 40)) return;
+            var t = e.target;
+            if (t && typeof t.closest === 'function' &&
+                t.closest('.sm-window, .desktop-icon, .desktop-icons, .sm-dock, .status-bar, .minimized-manager, .minimized-toggle, .minimized-bar')) {
+                return;
+            }
+            while (t && t !== document.body) {
+                if (t.id === 'desktop') { e.preventDefault(); triggerClockEgg(); return; }
+                t = t.parentNode;
+            }
+        });
 
         // ================================================================
         // 核心：iPad OS 系统
@@ -4358,7 +4456,6 @@ if (L.voice) {
 /* ============================================================================
  * ★★★★★ 隐藏档案模块（SECRET VAULT）—— 完全独立，零耦合 ★★★★★
  * ----------------------------------------------------------------------------
- * ============================================================================ */
 
 (function SECRET_VAULT() {
 'use strict';
@@ -4368,7 +4465,7 @@ var ARCHIVE_LIST = {
     title: '隐藏档案',
     icon:  '🐼',
     name:  '大熊猫',
-    media: 'assets/img/mmexport1795009941004.jpg',
+    media: 'assets/img/Screenshot_20261215_215009_edit_285871855757730.jpg',
     desc:  '别的熊猫脑袋圆圆的，可这只小熊猫不一样。他肤色黑黑的，头顶尖尖的，好多同学都说他的头顶像钻头。',
     hobby: '三角洲'
   },
